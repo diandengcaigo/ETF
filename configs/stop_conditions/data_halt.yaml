@@ -1,0 +1,56 @@
+# 数据层 STOP 条件
+# 触发时停止新信号生成并告警
+# 退出条件：连续 2 个交易日条件不满足后自动解除
+
+version: "1.0"
+description: "Gate A 数据层系统级 STOP 条件"
+
+conditions:
+  D-HALT-01:
+    name: "AKShare 连续不可用"
+    metric: "akshare_consecutive_failures"
+    threshold: 3
+    unit: "交易日"
+    check_frequency: "daily"
+    action: "阻断新信号生成，通知维护者"
+    auto_resolve: false
+    auto_resolve_after: "连续 2 个交易日正常"
+
+  D-HALT-02:
+    name: "Catalog 与快照不一致"
+    metric: "catalog_snapshot_mismatch_count"
+    threshold: 0
+    unit: "条"
+    check_frequency: "daily"
+    action: "阻断信号，触发全量对账"
+    auto_resolve: false
+
+  D-HALT-03:
+    name: "ETF 数据缺失超阈值"
+    metric: "missing_trade_days_pct"
+    threshold: 10
+    unit: "%"
+    check_frequency: "weekly"
+    action: "标记该 ETF，从 Universe 剔除"
+    auto_resolve: true
+    auto_resolve_after: "数据恢复且完整度 > 95%"
+
+  D-HALT-04:
+    name: "上游数据修订率过高"
+    metric: "data_revision_rate_20d"
+    threshold: 5
+    unit: "%"
+    check_frequency: "daily"
+    action: "告警，暂停自动发布"
+    auto_resolve: true
+    auto_resolve_after: "修订率降至 2% 以下"
+
+  D-HALT-05:
+    name: "交易日历不一致"
+    metric: "calendar_mismatch"
+    threshold: 1
+    unit: "个交易日"
+    check_frequency: "daily"
+    action: "硬阻断，停止一切信号计算"
+    auto_resolve: false
+    auto_resolve_after: "人工确认并修复"

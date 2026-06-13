@@ -1,0 +1,59 @@
+# 跨境 ETF 特殊规则
+# 跨境 ETF 的 PIT 处理、时区、汇率等与境内 ETF 不同
+
+version: "1.0"
+description: "跨境 ETF 数据处理与 PIT 规则"
+
+# === 可用时间规则 ===
+data_availability:
+  general_etf:
+    data_available_rule: T_DAY_AFTER_CLOSE
+    description: "T 日场内收盘价在 T 日收盘后可获得"
+  
+  cross_border_etf:
+    market_price_available_rule: T_DAY_AFTER_CLOSE
+    description: "场内收盘价同 A 股，T 日收盘后可用"
+    nav_available_rule: T_PLUS_1_OR_LATER
+    description: "NAV 通常 T+1 日才公布"
+    underlying_price_available_rule: T_PLUS_1_OR_LATER
+    description: "基础资产价格需考虑时差"
+    
+    # 例：纳指 ETF 的 T 日收盘价反映的是 T-1 日美股收盘
+    # 研究时必须使用 available_at 而非 trade_date 来对齐信息
+
+# === 跨境 ETF 列表（首批） ===
+cross_border_etfs:
+  - symbol: SH.513100
+    name: 纳指ETF
+    underlying_market: US
+  - symbol: SH.513500
+    name: 标普500ETF
+    underlying_market: US
+  - symbol: SH.513050
+    name: 中概互联ETF
+    underlying_market: HK+US
+  - symbol: SZ.159920
+    name: 恒生ETF
+    underlying_market: HK
+  - symbol: SH.513030
+    name: 德国ETF
+    underlying_market: DE
+  - symbol: SH.513520
+    name: 日经ETF
+    underlying_market: JP
+
+# === PIT 研究规则 ===
+pit_rules:
+  # 使用跨境 ETF 数据时：
+  # 1. 收盘价 (market_price) 的 available_at = T 日收盘
+  # 2. NAV 的 available_at = T+1 日
+  # 3. 信号生成时，只能使用当时已 available 的数据
+  # 4. 不要在信号中直接使用 underlying_price（那是未来信息）
+  
+  signal_generation:
+    allowed_fields: [market_price, volume, amount, nav_lagged]
+    forbidden_fields: [nav_current, underlying_price_current]
+    
+  backtest:
+    fill_price_source: NEXT_OPEN_MARKET_PRICE
+    nav_check: USE_LAGGED_NAV_ONLY

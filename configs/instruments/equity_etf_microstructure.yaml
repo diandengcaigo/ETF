@@ -1,0 +1,75 @@
+# ETF 特有微观结构字段默认值
+# 区别于普通股票交易，ETF 有申赎、NAV、折溢价等独特属性
+# 具体 ETF 可在 InstrumentSpec 中覆盖这些默认值
+
+version: "1.0"
+description: "ETF 微观结构字段扩展（补充至 InstrumentSpec）"
+
+# === 新增字段默认值 ===
+
+defaults:
+  # 申赎相关（区别于 lot_size 交易单位）
+  creation_unit_size: null           # 申赎单位（份），需按 ETF 单独配置
+  creation_redemption_type: CASH_OR_PHYSICAL
+  ap_spread_estimate_bp: 5           # AP 机制隐含价差（bp）
+
+  # NAV 相关
+  nav_ticker: null                   # NAV 代码
+  nav_publication_lag: SAME_DAY_AFTER_CLOSE
+  nav_deviation_threshold_bp: 50     # 折溢价告警阈值（bp）
+  avg_premium_discount_bp: 0         # 历史平均折溢价
+
+  # 流动性相关
+  avg_daily_volume_shares: null
+  avg_daily_turnover_yuan: null
+  bid_ask_spread_bp: null
+  market_impact_estimate_bp: null
+
+  # 跨境 ETF
+  underlying_market: null
+  underlying_timezone: null
+  underlying_close_offset_hours: null
+  fx_exposure: null
+  premium_discount_structural: false
+
+  # 费率（年化 %）
+  management_fee_pct: 0.5
+  custodian_fee_pct: 0.1
+  total_expense_ratio_pct: 0.6
+
+# === 示例：沪深 300ETF (SH.510300) ===
+SH.510300:
+  creation_unit_size: 900000
+  creation_redemption_type: PHYSICAL
+  nav_deviation_threshold_bp: 50
+  avg_daily_volume_shares: 500000000
+  avg_daily_turnover_yuan: 2500000000
+  bid_ask_spread_bp: 1
+  market_impact_estimate_bp: 1
+  management_fee_pct: 0.5
+  custodian_fee_pct: 0.1
+  total_expense_ratio_pct: 0.6
+
+# === 示例：纳指 ETF (SH.513100) ===
+SH.513100:
+  creation_unit_size: 1000000
+  creation_redemption_type: CASH
+  nav_deviation_threshold_bp: 200       # 跨境 ETF 折溢价容忍度更高
+  underlying_market: US
+  underlying_timezone: America/New_York
+  underlying_close_offset_hours: -12    # 美股收盘比 A 股晚约 12 小时
+  fx_exposure: USD/CNY
+  premium_discount_structural: true     # QDII 额度限制导致结构性溢价
+  management_fee_pct: 0.8
+  custodian_fee_pct: 0.2
+  total_expense_ratio_pct: 1.0
+
+# === 示例：黄金 ETF (SH.518880) ===
+SH.518880:
+  creation_unit_size: 300000
+  creation_redemption_type: PHYSICAL
+  nav_deviation_threshold_bp: 30
+  underlying_market: COMMODITY
+  management_fee_pct: 0.5
+  custodian_fee_pct: 0.1
+  total_expense_ratio_pct: 0.6

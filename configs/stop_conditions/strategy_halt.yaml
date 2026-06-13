@@ -1,0 +1,46 @@
+# 策略层 STOP 条件
+# 触发时暂停该策略的信号发布
+# 退出条件：需人工审批后解除（写 ADR）
+
+version: "1.0"
+description: "Gate B 策略层系统级 STOP 条件"
+
+conditions:
+  S-HALT-01:
+    name: "OOS 夏普为负"
+    metric: "rolling_12w_sharpe_oos"
+    threshold: 0
+    unit: "夏普比率"
+    check_frequency: "weekly"
+    action: "暂停该策略的信号发布"
+    auto_resolve: false
+    resolve_requires: "人工审批 + ADR"
+
+  S-HALT-02:
+    name: "换手率异常"
+    metric: "weekly_turnover_bidirectional"
+    threshold: 200
+    unit: "%"
+    check_frequency: "each_rebalance"
+    action: "阻断本次调仓，检查信号异常"
+    auto_resolve: true
+    auto_resolve_after: "确认信号正常后人工解除"
+
+  S-HALT-03:
+    name: "权重-分数秩相关过低"
+    metric: "spearman_rho_weight_vs_score"
+    threshold: 0.3
+    unit: "相关系数"
+    check_frequency: "weekly"
+    action: "告警，检查 Router 状态"
+    auto_resolve: true
+
+  S-HALT-04:
+    name: "连续跑输现金"
+    metric: "consecutive_weeks_under_cash"
+    threshold: 4
+    unit: "周"
+    check_frequency: "weekly"
+    action: "降级为 Shadow Mode，不出信号"
+    auto_resolve: false
+    resolve_requires: "连续 2 周跑赢现金 + 人工审批"

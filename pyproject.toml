@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "etf-quant-lab"
+version = "0.1.0"
+description = "A 股 ETF 周频轮动量化研究平台 — 模块化开源集成、可信回测、Gate A/B/Paper 时序一致性"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [
+    {name = "ETF Quant Lab Maintainer"}
+]
+keywords = ["quant", "etf", "china", "backtest", "factor", "portfolio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "pyarrow>=14.0",
+    "duckdb>=0.10",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "pandera>=0.18",
+    "loguru>=0.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.0",
+    "pytest-xdist>=3.0",
+    "ruff>=0.3",
+    "mypy>=1.8",
+    "pre-commit>=3.0",
+]
+
+providers = [
+    "akshare>=1.12",
+    "tushare>=1.4",
+]
+
+research = [
+    "pyqlib>=0.9",
+    "mlflow>=2.10",
+    "scikit-learn>=1.4",
+    "lightgbm>=4.0",
+]
+
+web = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "jinja2>=3.1",
+]
+
+all = [
+    "etf-quant-lab[dev,providers,research,web]",
+]
+
+[project.scripts]
+etf-lab = "etf_quant_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true

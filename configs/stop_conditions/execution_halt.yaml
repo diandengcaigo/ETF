@@ -1,0 +1,45 @@
+# 执行层 STOP 条件
+# 触发时停止 Paper Account 新信号审批
+# 退出条件：需人工审批 + 回测验证后解除
+
+version: "1.0"
+description: "Paper Account 执行层系统级 STOP 条件"
+
+conditions:
+  E-HALT-01:
+    name: "NAV 回撤超限"
+    metric: "nav_drawdown_from_peak"
+    threshold: 15
+    unit: "%"
+    check_frequency: "daily"
+    action: "停止新信号审批"
+    auto_resolve: false
+    resolve_requires: "人工审批 + 回测验证"
+
+  E-HALT-02:
+    name: "现金为负"
+    metric: "cash_balance_including_pending"
+    threshold: 0
+    unit: "CNY"
+    check_frequency: "each_rebalance"
+    action: "硬阻断，禁止任何新订单"
+    auto_resolve: false
+    resolve_requires: "对账修复 + 人工审批"
+
+  E-HALT-03:
+    name: "未成交率过高"
+    metric: "unfilled_order_ratio"
+    threshold: 50
+    unit: "%"
+    check_frequency: "weekly"
+    action: "告警，检查流动性"
+    auto_resolve: true
+
+  E-HALT-04:
+    name: "持仓偏离过大"
+    metric: "position_deviation_from_target"
+    threshold: 10
+    unit: "%"
+    check_frequency: "daily"
+    action: "告警，触发对账"
+    auto_resolve: true
