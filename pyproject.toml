@@ -75,6 +75,9 @@ where = ["src"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-v --tb=short --strict-markers"
+markers = [
+    "network: tests that require network access (may be flaky)",
+]
 
 [tool.ruff]
 line-length = 100

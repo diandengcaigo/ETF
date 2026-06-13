@@ -16,7 +16,7 @@ def fetch_etf_list(category: str = "EQUITY_ETF") -> list:
     try:
         import akshare as ak
         # 获取 ETF 基金列表
-        df = ak.fund_etf_category_sina(symbol="ETF 基金")
+        df = ak.fund_etf_category_sina(symbol="ETF基金")
         if df is not None and len(df) > 0:
             for _, row in df.iterrows():
                 symbol = str(row.get("symbol", row.get("代码", "")))
