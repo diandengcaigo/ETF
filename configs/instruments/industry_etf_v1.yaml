@@ -1,0 +1,111 @@
+# Industry ETF Universe v1 — 12 只代表性 ETF
+# 覆盖：宽基、科技、消费、医药、新能源、军工、金融、能源、红利
+
+version: "1.0"
+description: "行业 ETF Universe（Sprint 7 扩展）"
+
+etfs:
+  # === 宽基基准 ===
+  - symbol: SH.510300
+    name: 沪深300ETF
+    sector: 宽基
+    category: EQUITY_ETF
+    benchmark: CSI300
+    lot_size: 100
+    active_from: 2012-05-28
+
+  - symbol: SH.510050
+    name: 上证50ETF
+    sector: 宽基
+    category: EQUITY_ETF
+    benchmark: SSE50
+    lot_size: 100
+    active_from: 2004-12-30
+
+  # === 科技 ===
+  - symbol: SZ.159995
+    name: 芯片ETF华夏
+    sector: 科技
+    category: EQUITY_ETF
+    benchmark: 国证芯片
+    lot_size: 100
+    active_from: 2020-01-20
+
+  - symbol: SH.512720
+    name: 计算机ETF国泰
+    sector: 科技
+    category: EQUITY_ETF
+    benchmark: CS计算机
+    lot_size: 100
+    active_from: 2019-07-11
+
+  # === 消费 ===
+  - symbol: SZ.159928
+    name: 消费ETF汇添富
+    sector: 消费
+    category: EQUITY_ETF
+    benchmark: 中证消费
+    lot_size: 100
+    active_from: 2013-08-23
+
+  # === 医药 ===
+  - symbol: SZ.159938
+    name: 医药ETF广发
+    sector: 医药
+    category: EQUITY_ETF
+    benchmark: 全指医药
+    lot_size: 100
+    active_from: 2014-12-01
+
+  # === 新能源 ===
+  - symbol: SZ.159875
+    name: 新能源ETF嘉实
+    sector: 新能源
+    category: EQUITY_ETF
+    benchmark: 中证新能
+    lot_size: 100
+    active_from: 2021-08-09
+
+  # === 军工 ===
+  - symbol: SH.512810
+    name: 军工ETF华宝
+    sector: 军工
+    category: EQUITY_ETF
+    benchmark: 中证军工
+    lot_size: 100
+    active_from: 2016-08-08
+
+  # === 金融 ===
+  - symbol: SH.512800
+    name: 银行ETF华宝
+    sector: 金融
+    category: EQUITY_ETF
+    benchmark: 中证银行
+    lot_size: 100
+    active_from: 2017-07-18
+
+  - symbol: SH.512000
+    name: 券商ETF华宝
+    sector: 金融
+    category: EQUITY_ETF
+    benchmark: 证券公司
+    lot_size: 100
+    active_from: 2016-08-30
+
+  # === 能源 ===
+  - symbol: SH.515220
+    name: 煤炭ETF国泰
+    sector: 能源
+    category: EQUITY_ETF
+    benchmark: 中证煤炭
+    lot_size: 100
+    active_from: 2020-01-20
+
+  # === 红利 ===
+  - symbol: SZ.159905
+    name: 红利ETF工银
+    sector: 红利
+    category: EQUITY_ETF
+    benchmark: 深证红利
+    lot_size: 100
+    active_from: 2010-11-05
