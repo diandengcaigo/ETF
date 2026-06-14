@@ -36,6 +36,8 @@ def main() -> None:
     # ---- run ----
     p_run = sub.add_parser("run", help="运行回测")
     p_run.add_argument("--strategy", default="equal_weight", help="策略名称")
+    p_run.add_argument("--config", help="策略 YAML 配置文件")
+    p_run.add_argument("--universe", help="Universe YAML 配置文件")
     p_run.add_argument("--start", required=True, help="起始日期 YYYY-MM-DD")
     p_run.add_argument("--end", required=True, help="结束日期 YYYY-MM-DD")
     p_run.add_argument("--symbols", default="SH.510300,SH.510050", help="ETF 代码列表")
@@ -47,6 +49,8 @@ def main() -> None:
     p_cmp = sub.add_parser("compare", help="多策略对比")
     p_cmp.add_argument("--strategies", default="cash,equal_weight,buy_hold,momentum_top1",
                        help="逗号分隔的策略名称")
+    p_cmp.add_argument("--config", help="策略 YAML 配置文件（仅支持单策略）")
+    p_cmp.add_argument("--universe", help="Universe YAML 配置文件")
     p_cmp.add_argument("--start", required=True, help="起始日期 YYYY-MM-DD")
     p_cmp.add_argument("--end", required=True, help="结束日期 YYYY-MM-DD")
     p_cmp.add_argument("--symbols", default="SH.510300,SH.510050", help="ETF 代码列表")
@@ -135,6 +139,20 @@ def cmd_fetch(args) -> None:
     print(f"✓ Saved {len(df)} rows to {output}")
 
 
+def _load_config(path: str) -> dict:
+    """Load a YAML config file."""
+    import yaml
+    with open(path) as f:
+        return yaml.safe_load(f)
+
+
+def _load_universe_symbols(path: str) -> list[str]:
+    """Load ETF symbols from a universe YAML config."""
+    data = _load_config(path)
+    etfs = data.get("etfs", [])
+    return [e["symbol"] for e in etfs]
+
+
 def cmd_run(args) -> None:
     from etf_quant_lab.backtest.native_engine import NativeBacktestEngine
     from etf_quant_lab.strategies.baselines import (
@@ -143,19 +161,33 @@ def cmd_run(args) -> None:
     from etf_quant_lab.strategies.momentum_topk import MomentumTopKStrategy
 
     symbols = _parse_symbols(args.symbols)
+    # Override from --universe config
+    if args.universe:
+        symbols = _load_universe_symbols(args.universe)
+        print(f"Universe loaded from {args.universe}: {len(symbols)} symbols")
+    
     start = _parse_date(args.start)
     end = _parse_date(args.end)
 
+    # Load strategy from --config if provided
+    strategy_name = args.strategy
+    strategy_kwargs = {}
+    if args.config:
+        cfg = _load_config(args.config)
+        strategy_name = cfg.get("strategy", {}).get("name", strategy_name)
+        strategy_kwargs = cfg.get("parameters", {})
+        print(f"Config loaded from {args.config}: strategy={strategy_name}")
+
     strategy_map = {
-        "equal_weight": EqualWeightStrategy(),
+        "equal_weight": EqualWeightStrategy(**{k: v for k, v in strategy_kwargs.items() if k in ["rebalance_day"]}),
         "buy_hold": BuyHoldStrategy(),
         "cash": CashStrategy(),
-        "momentum_top1": MomentumTopKStrategy(top_k=1),
+        "momentum_top1": MomentumTopKStrategy(**{k: v for k, v in strategy_kwargs.items() if k in ["top_k", "rebalance_day", "lookback_weeks"]}),
     }
 
-    strategy = strategy_map.get(args.strategy)
+    strategy = strategy_map.get(strategy_name) if strategy_name in strategy_map else strategy_map.get("equal_weight")
     if strategy is None:
-        print(f"Unknown strategy: {args.strategy}")
+        print(f"Unknown strategy: {strategy_name}")
         print(f"Available: {list(strategy_map.keys())}")
         sys.exit(1)
 
