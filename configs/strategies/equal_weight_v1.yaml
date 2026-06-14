@@ -1,0 +1,19 @@
+# Equal Weight Strategy Configuration
+# Weekly rebalance: equal allocation across all ETFs in universe
+
+version: "1.0"
+description: "等权策略 — 每周均分资金"
+
+strategy:
+  name: equal_weight
+  class: etf_quant_lab.strategies.baselines.EqualWeightStrategy
+
+parameters:
+  rebalance_day: 4         # 周五调仓
+
+universe: industry_etf_v1
+
+constraints:
+  max_single_position_pct: 100
+  min_liquidity_yuan: 10000000
+  exclude_suspended: true

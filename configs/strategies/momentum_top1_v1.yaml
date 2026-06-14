@@ -1,0 +1,21 @@
+# Momentum Top-1 Strategy Configuration
+# Weekly rotation: select top 1 ETF by 4-week momentum
+
+version: "1.0"
+description: "动量 Top-1 周频轮动策略"
+
+strategy:
+  name: momentum_top1
+  class: etf_quant_lab.strategies.momentum_topk.MomentumTopKStrategy
+
+parameters:
+  lookback_weeks: 4       # 回看 4 周
+  top_k: 1                 # 选 1 只最强 ETF
+  rebalance_day: 4         # 周五调仓 (0=Mon, 4=Fri)
+
+universe: industry_etf_v1  # 使用行业 Universe
+
+constraints:
+  max_single_position_pct: 100  # 单只最大仓位
+  min_liquidity_yuan: 10000000  # 最小日均成交额
+  exclude_suspended: true        # 排除停牌

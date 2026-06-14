@@ -1,0 +1,219 @@
+1|<!DOCTYPE html>
+2|<html lang="zh-CN">
+3|<head>
+4|<meta charset="UTF-8">
+5|<meta name="viewport" content="width=device-width, initial-scale=1.0">
+6|<title>ETF Quant Lab v0.5.1 — 个人量化实验室</title>
+7|<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+8|<style>
+9|:root {
+10|  --bg: #0a0e14; --surface: #131820; --surface2: #181f2a;
+11|  --border: #1e2733; --border-hover: #2a3645;
+12|  --primary: #39bae6; --primary-muted: rgba(57,186,230,0.12);
+13|  --success: #7fd962; --warning: #ffb454; --danger: #f26d78;
+14|  --text: #bfc7d5; --text-muted: #6c7a8d; --text-bright: #e6ecf3;
+15|  --sidebar: 220px; --topbar: 48px; --radius: 6px; --radius-sm: 4px;
+16|  --font: 'Inter','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+17|  --mono: 'JetBrains Mono','Cascadia Code','Consolas',monospace;
+18|}
+19|[data-theme="light"] {
+20|  --bg: #f0f2f5; --surface: #fff; --surface2: #f5f6f8;
+21|  --border: #e2e6ea; --border-hover: #c8cdd4;
+22|  --primary: #1a7fbd; --primary-muted: rgba(26,127,189,0.08);
+23|  --success: #2d8a4e; --warning: #c47d1a; --danger: #c0392b;
+24|  --text: #3a4149; --text-muted: #7a8290; --text-bright: #1a1f26;
+25|}
+26|*{margin:0;padding:0;box-sizing:border-box}
+27|body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+28|#app{display:flex;height:100vh}
+29|#sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10}
+30|#sidebar .logo{padding:16px 20px 12px;border-bottom:1px solid var(--border)}
+31|#sidebar .logo h1{font-size:15px;font-weight:700;color:var(--text-bright)}
+32|#sidebar .logo span{font-size:10px;color:var(--text-muted);display:block;margin-top:2px}
+33|#sidebar nav{flex:1;padding:8px 0;overflow-y:auto}
+34|#sidebar nav .sec{padding:8px 20px 4px;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);font-weight:700}
+35|#sidebar nav .ni{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--text-muted);font-size:13px;transition:all 0.15s;border-left:2px solid transparent;margin:1px 0;font-weight:500}
+36|#sidebar nav .ni:hover{color:var(--text);background:var(--surface2)}
+37|#sidebar nav .ni.on{color:var(--primary);background:var(--primary-muted);border-left-color:var(--primary)}
+38|#sidebar nav .ni .ic{font-size:16px;width:20px;text-align:center}
+39|#sidebar .status-bar{padding:12px 20px;border-top:1px solid var(--border);font-size:11px;display:flex;align-items:center;gap:8px;color:var(--text-muted)}
+40|#sidebar .status-bar .dot{width:7px;height:7px;border-radius:50%;background:var(--success)}
+41|#sidebar .version{font-family:var(--mono);font-size:10px;color:var(--text-muted);padding:4px 20px 12px}
+42|#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+43|#topbar{height:var(--topbar);min-height:var(--topbar);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px}
+44|#topbar .bc{font-size:13px;color:var(--text-muted)}
+45|#topbar .bc strong{color:var(--text-bright)}
+46|#topbar .tr{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:12px;color:var(--text-muted)}
+47|.gt{padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
+48|.gt-ok{background:rgba(127,217,98,0.15);color:var(--success)}
+49|.gt-warn{background:rgba(255,180,84,0.15);color:var(--warning)}
+50|#thm{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;cursor:pointer;font-size:14px}
+51|#content{flex:1;overflow-y:auto;padding:20px 24px}
+52|.pg{display:none}.pg.on{display:block}
+53|.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+54|.card h3{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:12px}
+55|.card h3 .cb{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:500}
+56|.mr{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
+57|.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+58|.mc .ml{font-size:11px;color:var(--text-muted);margin-bottom:3px}
+59|.mc .mv{font-size:20px;font-weight:700;color:var(--text-bright);font-family:var(--mono)}
+60|.mc .mv.pos{color:var(--success)}.mc .mv.neg{color:var(--danger)}.mc .mv.warn{color:var(--warning)}
+61|.mc .md{font-size:10px;color:var(--text-muted);margin-top:2px}
+62|.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+63|.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+64|.chart{width:100%}.ch{height:320px}.ch2{height:260px}.ch3{height:200px}
+65|table{width:100%;border-collapse:collapse;font-size:12px}
+66|table th{text-align:left;padding:7px 10px;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap}
+67|table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px}
+68|table tr:hover td{background:var(--surface2)}table tr.hl td{background:var(--primary-muted)}
+69|.pos{color:var(--success)}.neg{color:var(--danger)}.warn{color:var(--warning)}
+70|.badge{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+71|.bg{background:rgba(127,217,98,0.15);color:var(--success)}
+72|.by{background:rgba(255,180,84,0.15);color:var(--warning)}
+73|.br{background:rgba(242,109,120,0.15);color:var(--danger)}
+74|.bb{background:var(--primary-muted);color:var(--primary)}
+75|.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px}
+76|.tab{padding:8px 16px;cursor:pointer;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;transition:all 0.15s;font-weight:500}
+77|.tab:hover{color:var(--text)}.tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+78|.tm{color:var(--text-muted);font-size:10px}
+79|.fb{display:flex;justify-content:space-between;align-items:center}
+80|.sb{display:flex;gap:6px;align-items:center;padding:8px 12px;border-radius:var(--radius-sm);font-size:11px;margin-bottom:14px}
+81|.sb.ok{background:rgba(127,217,98,0.08);border:1px solid rgba(127,217,98,0.2);color:var(--success)}
+82|.sb.warn{background:rgba(255,180,84,0.08);border:1px solid rgba(255,180,84,0.2);color:var(--warning)}
+83|select,input[type=text],input[type=number]{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:var(--radius-sm);font-family:var(--mono);font-size:12px;width:100%}
+84|select:focus,input:focus{outline:none;border-color:var(--primary)}
+85|.btn{padding:8px 18px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;font-family:var(--font)}
+86|.btn-p{background:var(--primary);color:#fff}.btn-p:hover{opacity:0.85}
+87|.btn-s{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-s:hover{border-color:var(--border-hover)}
+88|.btn-d{background:rgba(242,109,120,0.15);color:var(--danger);border:1px solid rgba(242,109,120,0.3)}.btn-d:hover{background:rgba(242,109,120,0.25)}
+89|.btn-g{background:rgba(127,217,98,0.12);color:var(--success);border:1px solid rgba(127,217,98,0.25)}.btn-g:hover{background:rgba(127,217,98,0.2)}
+90|.action-card{background:var(--surface);border:1px solid var(--primary);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+91|.action-card .ac-title{font-size:18px;font-weight:700;color:var(--text-bright);margin-bottom:16px;display:flex;align-items:center;gap:10px}
+92|.action-card .ac-badge{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700}
+93|.action-card .ac-badge.buy{background:rgba(127,217,98,0.2);color:var(--success)}
+94|.action-card .ac-badge.hold{background:rgba(57,186,230,0.2);color:var(--primary)}
+95|.action-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center}
+96|.ag-box{background:var(--surface2);border-radius:var(--radius);padding:16px}
+97|.ag-box h4{font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase}
+98|.ag-box .pos-item{font-size:14px;font-weight:600;color:var(--text-bright);margin-bottom:4px;font-family:var(--mono)}
+99|.ag-box .pos-detail{font-size:10px;color:var(--text-muted)}
+100|.ag-arrow{font-size:28px;color:var(--primary);font-weight:700}
+101|.ac-actions{display:flex;gap:8px;margin-top:16px}
+102|.form-row{display:flex;gap:16px;margin-bottom:12px;align-items:flex-end}
+103|.form-group{flex:1}.form-group label{display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;font-weight:600}
+104|.form-group .unit{font-size:10px;color:var(--text-muted);margin-left:4px}
+105|.param-section{margin-bottom:20px}
+106|.param-section h4{font-size:12px;color:var(--text-bright);margin-bottom:10px;font-weight:600;border-bottom:1px solid var(--border);padding-bottom:6px}
+107|.rank-table tr.bought{background:rgba(127,217,98,0.08)}
+108|.rank-table tr.sold{background:rgba(242,109,120,0.06)}
+109|.rank-table tr.watching{background:rgba(255,180,84,0.04)}
+110|.info-row{display:flex;gap:20px;flex-wrap:wrap;padding:8px 0;font-size:11px}
+111|.info-row .ik{color:var(--text-muted);min-width:80px}.info-row .iv{color:var(--text);font-family:var(--mono)}
+112|</style>
+113|</head>
+114|<body>
+115|<div id="app">
+116|
+117|<div id="sidebar">
+118|  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.5.1 · A股ETF周频轮动实验室</span></div>
+119|  <nav>
+120|    <div class="sec">总览</div>
+121|    <div class="ni on" data-page="dashboard"><span class="ic">⌂</span>Dashboard</div>
+122|    <div class="ni" data-page="signal"><span class="ic">⚡</span>今日信号</div>
+123|    <div class="sec" style="margin-top:8px">研究</div>
+124|    <div class="ni" data-page="config"><span class="ic">⚙</span>策略配置</div>
+125|    <div class="ni" data-page="backtest"><span class="ic">📈</span>回测中心</div>
+126|    <div class="ni" data-page="experiments"><span class="ic">⚗</span>实验管理</div>
+127|    <div class="ni" data-page="robustness"><span class="ic">⊕</span>稳健性分析</div>
+128|    <div class="sec" style="margin-top:8px">数据</div>
+129|    <div class="ni" data-page="datacenter"><span class="ic">⬡</span>数据中心</div>
+130|    <div class="ni" data-page="universe"><span class="ic">⊞</span>Universe</div>
+131|    <div class="sec" style="margin-top:8px">执行</div>
+132|    <div class="ni" data-page="paper" style="opacity:0.5"><span class="ic">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px">v0.7</span></div>
+133|  </nav>
+134|  <div class="status-bar"><div class="dot"></div> 系统可运行 · Gate A PASS · 风控 WARN</div>
+135|  <div class="version">v0.5.1-prototype · risk/date fixed</div>
+136|</div>
+137|
+138|<div id="main">
+139|  <div id="topbar">
+140|    <div class="bc">ETF Quant Lab / <strong id="page-title">Dashboard</strong></div>
+141|    <div class="tr">
+142|      <span class="gt gt-ok">Gate A</span><span class="gt gt-warn">Gate B</span>
+143|      <button id="thm" title="切换主题">☀</button>
+144|      <span id="clock" style="font-family:var(--mono);font-size:12px">--</span>
+145|    </div>
+146|  </div>
+147|  <div id="content">
+148|
+149|    <!-- ======== DASHBOARD (三层结构) ======== -->
+150|    <div class="pg on" id="page-dashboard">
+151|
+152|      <!-- 第一层：今日行动卡 -->
+153|      <div class="action-card">
+154|        <div class="ac-title">
+155|          今日行动：需要调仓
+156|          <span class="ac-badge buy">调仓日</span>
+157|        </div>
+158|        <div class="action-grid">
+159|          <div class="ag-box">
+160|            <h4>当前持仓</h4>
+161|            <div class="pos-item">SH.510050 上证50ETF</div>
+162|            <div class="pos-detail">仓位 100% · 17,300 份 · 市值 ¥47,419</div>
+163|          </div>
+164|          <div class="ag-arrow">→</div>
+165|          <div class="ag-box">
+166|            <h4>目标持仓</h4>
+167|            <div class="pos-item">SH.510300 沪深300ETF</div>
+168|            <div class="pos-detail">仓位 100% · 12,400 份 · 预计 ¥47,765</div>
+169|          </div>
+170|        </div>
+171|        <div class="info-row" style="margin-top:8px">
+172|          <span class="ik">原因：</span><span class="iv">4周动量排名切换，SH.510300(+3.82%) 超越 SH.510050(+1.24%)</span>
+        <div class="info-row">
+          <span class="ik">调仓原因：</span>
+          <span class="iv">4周动量排名切换，SH.510300(+3.82%) 超越 SH.510050(+1.24%)</span>
+        </div>
+        <div class="info-row">
+          <span class="ik">信号生成：</span><span class="iv">2025-06-27 周五收盘后</span>
+          <span class="ik" style="margin-left:20px">计划执行：</span><span class="iv">2025-06-30 下一交易日</span>
+          <span class="ik" style="margin-left:20px">数据快照：</span><span class="iv">snap_20250630</span>
+          <span class="ik" style="margin-left:20px">置信度：</span><span class="iv warn">中等</span>
+        </div>
+175|        </div>
+176|        <div class="ac-actions">
+177|          <button class="btn btn-p" onclick="navTo('signal')">📋 查看完整信号</button>
+178|          <button class="btn btn-s">📝 生成调仓计划</button>
+179|          <button class="btn btn-g">✅ 标记已执行</button>
+180|          <button class="btn btn-d">⏭ 忽略本次</button>
+181|        </div>
+182|      </div>
+183|
+184|      <!-- 第二层：系统健康状态 -->
+185|      <div class="mr">
+186|        <div class="mc"><div class="ml">📡 数据状态</div><div class="mv pos" style="font-size:14px">已更新</div><div class="md">snap_20250630 · 16:35</div></div>
+187|        <div class="mc"><div class="ml">🎯 策略状态</div><div class="mv pos" style="font-size:14px">正常运行</div><div class="md">momentum_top1</div></div>
+188|        <div class="mc"><div class="ml">🛡 风控状态</div><div class="mv warn" style="font-size:14px">软预警</div><div class="md">回撤 -18.3%，未触发硬停止</div></div>
+189|        <div class="mc"><div class="ml">📊 信号状态</div><div class="mv warn" style="font-size:14px">待确认</div><div class="md">2025-06-27 生成</div></div>
+190|        <div class="mc"><div class="ml">⏻ Paper</div><div class="mv" style="font-size:14px;color:var(--text-muted)">未启用</div><div class="md">v0.7 开放</div></div>
+191|      </div>
+192|
+193|      <!-- 第三层：策略表现 -->
+194|      <div class="g2">
+195|        <div class="card"><h3>策略权益曲线 <span class="cb bb">2024-01 ~ 2025-06</span></h3><div class="chart ch" id="d-equity"></div></div>
+196|        <div class="card"><h3>策略对比总览</h3>
+197|          <table><tr><th>策略</th><th>年化</th><th>波动</th><th>夏普</th><th>回撤</th><th>胜率</th><th>换手</th></tr>
+198|          <tr class="hl"><td>momentum_top1</td><td class="pos">+12.4%</td><td>15.1%</td><td>0.82</td><td class="neg">-18.3%</td><td>56%</td><td>8.2x</td></tr>
+199|          <tr><td>equal_weight</td><td class="pos">+6.8%</td><td>13.3%</td><td>0.51</td><td class="neg">-14.1%</td><td>52%</td><td>0.3x</td></tr>
+200|          <tr><td>buy_hold_510300</td><td class="pos">+5.2%</td><td>13.7%</td><td>0.38</td><td class="neg">-20.5%</td><td>50%</td><td>0x</td></tr></table>
+201|        </div>
+202|      </div>
+203|      <div class="g3" style="margin-top:14px">
+204|        <div class="card"><h3>Gate A</h3><table><tr><td>Bitemporal</td><td><span class="badge bg">PASS</span></td></tr><tr><td>SnapshotBundle</td><td><span class="badge bg">PASS</span></td></tr><tr><td>PIT Return</td><td><span class="badge bg">PASS</span></td></tr></table></div>
+        <div class="card"><h3>风控状态</h3>
+        <table>
+        <tr><td>D-HALT-01 数据缺失停止</td><td><span class="badge bg">OK</span></td></tr>
+        <tr><td>S-HALT-04 最大回撤硬停止</td><td><span class="badge bg">OK</span></td></tr>
+        <tr><td>R-WARN-01 最大回撤软预警</td><td><span class="badge by">WARN</span></td></tr>
+        <tr><td>E-HALT-02 实盘执行停止</td><td><span class="badge bb">N/A</span></td></tr>
+        </table></div>
