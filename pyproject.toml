@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "etf-quant-lab"
-version = "0.4.0"
+version = "0.5.0"
 description = "A 股 ETF 周频轮动量化研究平台 — 模块化开源集成、可信回测、Gate A/B/Paper 时序一致性"
 readme = "README.md"
 license = {text = "MIT"}

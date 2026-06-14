@@ -102,11 +102,13 @@ etf-quant-lab/
 ### 当前状态
 
 - 方案版本: v6.3.4（方案冻结）
-- 代码版本: **v0.4.0**（Sprint 0-14 完成）
-- Gate A + Gate B + 回测引擎已实现
-- 228 个单元测试，ruff 零 lint
+- 代码版本: **v0.5.0**（Sprint 0-16 完成）
+- Gate A + Gate B + 回测 + 信号 + Paper 全链路闭合
+- 245 个单元测试，ruff 零 lint
 - 12 只 ETF Universe（2 宽基 + 10 行业）
-- 7 因子（ret_1w/4w, vol_4w, vol_adj, turnover, ma_cross, rank）
+- 11 因子（ret/vol/ma_cross/rsi/bb/vol_regime...）
+- 4 策略（等权/买入持有/动量Top-1/多因子）
+- 4 数据源（AKShare/Tushare/LocalCSV + DuckDB）
 - **不接券商，不持真实密钥，不自动下单**
 
 ### 重要声明
