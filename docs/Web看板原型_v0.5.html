@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ETF Quant Lab v0.5.1 — 个人量化实验室</title>
+<title>ETF Quant Lab v0.5.2 — 个人量化实验室</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <style>
 :root {
@@ -117,7 +117,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 <div id="app">
 
 <div id="sidebar">
-  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.5.1 · A股ETF周频轮动实验室</span></div>
+  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.5.2 · A股ETF周频轮动实验室</span></div>
   <nav>
     <div class="sec">总览</div>
     <div class="ni on" data-page="dashboard"><span class="ic">⌂</span>Dashboard</div>
@@ -135,7 +135,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
     <div class="ni" data-page="paper" style="opacity:0.5"><span class="ic">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px">v0.7</span></div>
   </nav>
   <div class="status-bar"><div class="dot"></div> 系统可运行 · Gate A PASS · 风控 WARN</div>
-  <div class="version">v0.5.1-prototype · risk/date fixed</div>
+  <div class="version">v0.5.2-prototype · cost/universe/config fixed</div>
 </div>
 
 <div id="main">
@@ -219,7 +219,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px">数量 12,200 份 · 预计价格 ¥3.852 · 金额 ¥46,994</div>
           </div>
         </div>
-        <div class="info-row" style="margin-top:12px"><span class="ik">预计手续费：</span><span class="iv">约 ¥18.88</span><span class="ik" style="margin-left:20px">预计滑点：</span><span class="iv">约 ¥9.44</span><span class="ik" style="margin-left:20px">预计剩余：</span><span class="iv pos">约 ¥396.58</span></div>
+        <div class="info-row" style="margin-top:12px"><span class="ik">预计手续费：</span><span class="iv">约 ¥47.21</span><span class="ik" style="margin-left:20px">预计滑点：</span><span class="iv">约 ¥18.88</span><span class="ik" style="margin-left:20px">预计剩余：</span><span class="iv pos">约 ¥358.81</span></div>
         <div class="ac-actions" style="margin-top:12px">
           <button class="btn btn-g" onclick="confirmExecution()">✅ 确认执行</button>
           <button class="btn btn-s" onclick="showToast('修改价格功能将在 v0.6 支持。','warn')">✏ 修改价格</button>
@@ -234,10 +234,10 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
           <tr><th>项目</th><th>金额 / 数量</th><th>说明</th></tr>
           <tr><td>卖出 SH.510050</td><td class="pos">¥47,419.30</td><td>17,300 份 × ¥2.741</td></tr>
           <tr><td>买入 SH.510300</td><td class="neg">¥46,994.40</td><td>12,200 份 × ¥3.852</td></tr>
-          <tr><td>预计手续费</td><td class="neg">约 ¥18.88</td><td>买卖双边 5bp 估算</td></tr>
-          <tr><td>预计滑点成本</td><td class="neg">约 ¥9.44</td><td>按 2bp 估算</td></tr>
+          <tr><td>预计手续费</td><td class="neg">约 ¥47.21</td><td>买卖双边 5bp 估算</td></tr>
+          <tr><td>预计滑点成本</td><td class="neg">约 ¥18.88</td><td>买卖双边 2bp 估算</td></tr>
           <tr><td>最小交易单位舍入</td><td class="warn">向下取整至 100 份</td><td>避免超出可用现金</td></tr>
-          <tr><td>预计剩余现金</td><td class="pos">约 ¥396.58</td><td>覆盖应急情况</td></tr>
+          <tr><td>预计剩余现金</td><td class="pos">约 ¥358.81</td><td>覆盖手续费、滑点和小额价格偏差</td></tr>
         </table>
         <div class="sb ok" style="margin-top:12px;margin-bottom:0">✅ 当前计划有足够现金覆盖手续费和滑点，无现金缺口。</div>
       </div>
@@ -257,6 +257,8 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
             <tr class="bought"><td>1</td><td>SH.510300 沪深300ETF</td><td class="pos">+3.82%</td><td>14.2%</td><td><span class="badge bg">买入</span></td></tr>
             <tr class="sold"><td>2</td><td>SH.510050 上证50ETF</td><td class="pos">+1.24%</td><td>13.8%</td><td><span class="badge br">卖出</span></td></tr>
             <tr class="watching"><td>3</td><td>SZ.159915 创业板ETF</td><td class="neg">-0.80%</td><td>20.5%</td><td><span class="badge by">观察</span></td></tr>
+            <tr class="watching"><td>4</td><td>SH.518880 黄金ETF</td><td class="neg">-1.20%</td><td>8.2%</td><td><span class="badge by">观察</span></td></tr>
+            <tr class="watching"><td>5</td><td>SH.513100 纳指ETF</td><td class="neg">-2.50%</td><td>18.1%</td><td><span class="badge by">观察</span></td></tr>
           </table>
         </div>
       </div>
@@ -281,12 +283,15 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
           <div class="param-section"><h4>基本信息</h4>
             <div class="form-row"><div class="form-group"><label>策略名称</label><input type="text" value="momentum_top1"></div><div class="form-group"><label>策略类型</label><select><option>ETF 动量轮动</option></select></div></div>
             <div class="form-row"><div class="form-group"><label>交易市场</label><select><option>A 股 ETF</option></select></div><div class="form-group"><label>调仓周期</label><select><option>每周五收盘后</option></select></div></div>
+            <div class="form-row"><div class="form-group"><label>交易执行</label><select><option selected>下一交易日开盘</option><option>下一交易日收盘</option></select></div></div>
           </div>
           <div class="param-section"><h4>标的池 (Universe)</h4>
             <table><tr><th>☑</th><th>Symbol</th><th>名称</th></tr>
             <tr><td><input type="checkbox" checked></td><td>SH.510300</td><td>沪深300ETF</td></tr>
             <tr><td><input type="checkbox" checked></td><td>SH.510050</td><td>上证50ETF</td></tr>
-            <tr><td><input type="checkbox" checked></td><td>SZ.159915</td><td>创业板ETF</td></tr></table>
+            <tr><td><input type="checkbox" checked></td><td>SZ.159915</td><td>创业板ETF</td></tr>
+            <tr><td><input type="checkbox" checked></td><td>SH.518880</td><td>黄金ETF</td></tr>
+            <tr><td><input type="checkbox" checked></td><td>SH.513100</td><td>纳指ETF</td></tr></table>
           </div>
           <div class="param-section"><h4>因子设置</h4>
             <div class="form-row"><div class="form-group"><label>动量窗口</label><select><option selected>4周</option></select></div><div class="form-group"><label>持仓数量</label><select><option selected>Top 1</option></select></div></div>
@@ -296,9 +301,16 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
           <div class="card">
             <div class="param-section"><h4>交易成本</h4>
               <div class="form-row"><div class="form-group"><label>手续费(bp)</label><input type="number" value="5"></div><div class="form-group"><label>滑点(bp)</label><input type="number" value="2"></div></div>
+              <div class="form-row"><div class="form-group"><label>最小交易单位(份)</label><input type="number" value="100"></div></div>
             </div>
             <div class="param-section"><h4>风控规则</h4>
               <div class="form-row"><div class="form-group"><label>最大回撤预警</label><input type="number" value="-15"></div><div class="form-group"><label>最大回撤停止</label><input type="number" value="-25"></div></div>
+              <div class="form-row"><div class="form-group"><label>单标的最大仓位</label><select><option selected>100%</option><option>80%</option><option>60%</option></select></div></div>
+              <div class="form-row"><div class="form-group"><label>数据缺失时</label><select><option selected>禁止生成信号</option><option>使用最近可用数据</option></select></div></div>
+            </div>
+            <div class="param-section">
+              <h4>回测区间</h4>
+              <div class="form-row"><div class="form-group"><label>开始日期</label><input type="text" value="2024-01-02"></div><div class="form-group"><label>结束日期</label><input type="text" value="2025-06-30"></div></div>
             </div>
           </div>
         </div>
@@ -366,6 +378,8 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       <div class="card"><table><tr><th>Symbol</th><th>名称</th><th>类别</th><th>日均成交</th><th>费率</th><th>入选原因</th><th>交易状态</th></tr>
         <tr><td>SH.510300</td><td>沪深300ETF</td><td>宽基</td><td>¥25亿</td><td>0.60%</td><td>流动性极好</td><td><span class="badge bg">可交易</span></td></tr>
         <tr><td>SH.510050</td><td>上证50ETF</td><td>宽基</td><td>¥18亿</td><td>0.60%</td><td>历史最长</td><td><span class="badge bg">可交易</span></td></tr>
+        <tr><td>SZ.159915</td><td>创业板ETF</td><td>宽基</td><td>¥15亿</td><td>0.50%</td><td>成长风格</td><td><span class="badge bg">可交易</span></td></tr>
+        <tr><td>SH.518880</td><td>黄金ETF</td><td>商品</td><td>¥8亿</td><td>0.60%</td><td>避险资产</td><td><span class="badge bg">可交易</span></td></tr>
         <tr><td>SH.513100</td><td>纳指ETF</td><td>海外</td><td>¥5亿</td><td>0.80%</td><td>海外暴露</td><td><span class="badge by">注意溢价</span></td></tr></table></div>
     </div>
 
