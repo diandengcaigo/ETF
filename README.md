@@ -102,7 +102,7 @@ etf-quant-lab/
 ### 当前状态
 
 - 方案版本: v6.3.4（方案冻结）
-- 代码版本: **v0.3.0**（Sprint 0-11 完成）
+- 代码版本: **v0.4.0**（Sprint 0-14 完成）
 - Gate A + Gate B + 回测引擎已实现
 - 228 个单元测试，ruff 零 lint
 - 12 只 ETF Universe（2 宽基 + 10 行业）

@@ -140,7 +140,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
     <div class="ni" data-page="paper" style="opacity:0.5"><span class="ic">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px">v0.7</span></div>
   </nav>
   <div class="status-bar"><div class="dot"></div> 系统可运行 · Gate A PASS · 风控 WARN</div>
-  <div class="version">v0.6.1-prototype · compare interaction fixed</div>
+  <div class="version">v0.6.2-prototype · walk-forward + universe sensitivity + report</div>
 </div>
 
 <div id="main">
@@ -577,6 +577,10 @@ mc('rb-heat',{tooltip:{...TS},grid:{left:60,right:30,top:10,bottom:40},xAxis:{ty
 
 // v0.6.1: oos-metrics chart
 mc('oos-metrics',{tooltip:{trigger:'axis',...TS},legend:{data:['样本内','样本外'],bottom:0,textStyle:{color:DT,fontSize:10}},grid:{left:50,right:20,top:20,bottom:35},xAxis:{type:'category',data:['年化收益','夏普','最大回撤','Calmar'],axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},series:[{name:'样本内',type:'bar',data:[14.8,0.95,16.2,0.91],itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},{name:'样本外',type:'bar',data:[12.4,0.82,18.3,0.68],itemStyle:{color:'#ffb454',borderRadius:[3,3,0,0]}}]});
+
+// v0.6.2: Walk-forward charts
+mc('wf-return',{tooltip:{trigger:'axis',...TS},legend:{data:['年化收益','夏普'],bottom:0,textStyle:{color:DT,fontSize:10}},grid:{left:50,right:50,top:10,bottom:30},xAxis:{type:'category',data:['W1','W2','W3','W4'],axisLabel:{color:DT,fontSize:9}},yAxis:[{type:'value',name:'年化%',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9},splitLine:DG},{type:'value',name:'夏普',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9}}],series:[{name:'年化收益',type:'bar',data:[5.2,8.7,15.2,3.6],itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},{name:'夏普',type:'line',yAxisIndex:1,data:[0.41,0.63,1.03,0.46],lineStyle:{color:'#7fd962',width:2},symbol:'circle',symbolSize:8}]});
+mc('wf-dd',{tooltip:{trigger:'axis',...TS},grid:{left:50,right:20,top:10,bottom:20},xAxis:{type:'category',data:['W1','W2','W3','W4'],axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG,inverse:true},series:[{type:'bar',data:[12.8,14.2,10.5,18.3],itemStyle:{color:function(p){return p.data>15?'#f26d78':'rgba(242,109,120,0.5)'},borderRadius:[3,3,0,0]},markLine:{silent:true,symbol:'none',lineStyle:{color:'#ffb454',type:'dashed'},label:{formatter:'15% 预警',color:'#ffb454',fontSize:9},data:[{yAxis:15}]}}]});
 </script>
 </body>
 </html>
