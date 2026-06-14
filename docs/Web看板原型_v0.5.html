@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ETF Quant Lab v0.6.1 — 个人量化实验室</title>
+<title>ETF Quant Lab v0.6.2 — 个人量化实验室</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <style>
 :root {
@@ -117,7 +117,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 <div id="app">
 
 <div id="sidebar">
-  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.6.1 · A股ETF周频轮动实验室</span></div>
+  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.6.2 · A股ETF周频轮动实验室</span></div>
   <nav>
     <div class="sec">总览</div>
     <div class="ni on" data-page="dashboard"><span class="ic">⌂</span>Dashboard</div>
@@ -129,10 +129,13 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
     <div class="ni" data-page="robustness"><span class="ic">⊕</span>稳健性分析</div>
     <div class="ni" data-page="compare"><span class="ic">⇄</span>策略对比</div>
     <div class="ni" data-page="outofsample"><span class="ic">◫</span>样本外测试</div>
+    <div class="ni" data-page="walkforward"><span class="ic">▦</span>Walk-forward</div>
     <div class="sec" style="margin-top:8px">数据</div>
     <div class="ni" data-page="datacenter"><span class="ic">⬡</span>数据中心</div>
     <div class="ni" data-page="dataquality"><span class="ic">✅</span>数据质量</div>
     <div class="ni" data-page="universe"><span class="ic">⊞</span>Universe</div>
+    <div class="sec" style="margin-top:8px">报告</div>
+    <div class="ni" data-page="report"><span class="ic">📝</span>策略报告</div>
     <div class="sec" style="margin-top:8px">执行</div>
     <div class="ni" data-page="paper" style="opacity:0.5"><span class="ic">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px">v0.7</span></div>
   </nav>
@@ -356,6 +359,16 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
         <div class="sb warn">⚠ 当交易成本超过 15bp 后策略明显失效，后续实盘必须严格控制手续费、滑点和调仓频率。</div>
       </div>
       <div class="g2"><div class="card"><h3>费用敏感性</h3><div class="chart ch2" id="rb-cost"></div></div><div class="card"><h3>参数热力图</h3><div class="chart ch2" id="rb-heat"></div></div></div>
+      <div class="card" style="margin-top:14px"><h3>Universe 敏感性分析</h3>
+        <table><tr><th>Universe 设置</th><th>年化收益</th><th>夏普</th><th>最大回撤</th><th>结论</th></tr>
+          <tr><td>仅宽基 ETF</td><td class="pos">+10.2%</td><td>0.70</td><td class="neg">-17.5%</td><td>稳定</td></tr>
+          <tr><td>宽基 + 黄金</td><td class="pos">+11.4%</td><td>0.76</td><td class="neg">-15.8%</td><td>更稳</td></tr>
+          <tr class="hl"><td>宽基 + 黄金 + 海外</td><td class="pos">+12.4%</td><td>0.82</td><td class="neg">-18.3%</td><td>收益高但波动大</td></tr>
+          <tr><td>剔除纳指 ETF</td><td class="pos">+10.9%</td><td>0.74</td><td class="neg">-16.2%</td><td>可接受</td></tr>
+          <tr><td>剔除黄金 ETF</td><td class="pos">+12.0%</td><td>0.78</td><td class="neg">-19.0%</td><td>回撤变大</td></tr>
+        </table>
+        <div class="tm" style="margin-top:8px">结论：黄金 ETF 有效降低回撤（-15.8% vs -17.5%），纳指 ETF 提升收益但增加波动，策略不依赖单一 ETF。</div>
+      </div>
     </div>
 
     <!-- 策略对比 (v0.6.1: checkbox 联动完成) -->
@@ -417,6 +430,63 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       <div class="card" style="margin-top:14px;border-left:3px solid var(--warning)"><h3>过拟合风险判断 <span class="badge by">中等风险</span></h3>
         <div class="sb warn">⚠ 样本外夏普下降 13.7%，收益下降 16.2%，回撤增大 13.0%。策略存在一定衰减，但样本外收益仍为正，夏普仍高于 0.8，策略没有完全失效。</div>
         <div class="sb ok">✅ 建议继续观察样本外表现，如果未来 6 个月夏普继续下降至 0.5 以下，应考虑暂停该策略或重新优化参数。</div>
+      </div>
+    </div>
+
+    <!-- Walk-forward (v0.6.2新增) -->
+    <div class="pg" id="page-walkforward">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">Walk-forward 测试</h3><span class="tm">策略：momentum_top1 · 滚动窗口 2年训练/1年测试</span></div>
+      <div class="card" style="border-left:3px solid var(--primary);margin-bottom:14px">
+        <div class="info-row"><span class="ik">训练窗口：</span><span class="iv">2 年（约 480 个交易日）</span><span class="ik" style="margin-left:20px">测试窗口：</span><span class="iv">1 年（约 240 个交易日）</span></div>
+      </div>
+      <div class="card"><h3>窗口表现</h3>
+        <table><tr><th>窗口</th><th>训练区间</th><th>测试区间</th><th>测试收益</th><th>夏普</th><th>最大回撤</th><th>状态</th></tr>
+          <tr><td>W1</td><td>2020-2021</td><td>2022</td><td class="pos">+5.2%</td><td>0.41</td><td class="neg">-12.8%</td><td><span class="badge bg">PASS</span></td></tr>
+          <tr><td>W2</td><td>2021-2022</td><td>2023</td><td class="pos">+8.7%</td><td>0.63</td><td class="neg">-14.2%</td><td><span class="badge bg">PASS</span></td></tr>
+          <tr><td>W3</td><td>2022-2023</td><td>2024</td><td class="pos">+15.2%</td><td>1.03</td><td class="neg">-10.5%</td><td><span class="badge bg">PASS</span></td></tr>
+          <tr><td>W4</td><td>2023-2024</td><td>2025H1</td><td class="pos">+3.6%</td><td>0.46</td><td class="neg">-18.3%</td><td><span class="badge by">WARN</span></td></tr>
+        </table>
+      </div>
+      <div class="g2" style="margin-top:14px">
+        <div class="card"><h3>各窗口收益 & 夏普</h3><div class="chart ch2" id="wf-return"></div></div>
+        <div class="card"><h3>各窗口最大回撤</h3><div class="chart ch2" id="wf-dd"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px;border-left:3px solid var(--warning)"><h3>Walk-forward 结论 <span class="badge by">基本稳定</span></h3>
+        <div class="sb ok">✅ 4 个测试窗口中，3 个为正收益，1 个偏弱。策略具备一定跨时期稳定性。</div>
+        <div class="sb warn">⚠ W4 窗口（2025H1）夏普仅 0.46，回撤 -18.3%，在弱趋势市场中策略表现下降。</div>
+      </div>
+    </div>
+
+    <!-- 策略报告 (v0.6.2新增) -->
+    <div class="pg" id="page-report">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">策略报告：momentum_top1</h3><span class="tm">2025-06-30 生成</span></div>
+      <div class="card"><h3>策略摘要</h3>
+        <p style="font-size:12px;line-height:1.8;color:var(--text)">
+          momentum_top1 是一个基于 4 周动量排名的 ETF 周频轮动策略。当前 Universe 包含 5 只 ETF，覆盖 A 股宽基、商品和海外资产。
+          在 2024-01-02 至 2025-06-30 的回测区间内，策略年化收益为 +12.4%，夏普比率为 0.82，最大回撤为 -18.3%。
+          相比 equal_weight 基准，策略取得更高收益，但也承担了更高回撤和更高换手。
+        </p>
+      </div>
+      <div class="g2" style="margin-top:14px">
+        <div class="card"><h3>参数摘要</h3>
+          <div class="info-row"><span class="ik">策略类型：</span><span class="iv">ETF 动量轮动</span></div>
+          <div class="info-row"><span class="ik">动量窗口：</span><span class="iv">4 周</span></div>
+          <div class="info-row"><span class="ik">持仓数量：</span><span class="iv">Top 1</span></div>
+          <div class="info-row"><span class="ik">手续费：</span><span class="iv">5bp</span><span class="ik" style="margin-left:20px">滑点：</span><span class="iv">2bp</span></div>
+        </div>
+        <div class="card"><h3>风险提示</h3>
+          <div class="sb warn">⚠ 样本外夏普较样本内下降 13.7%，存在一定过拟合风险。</div>
+          <div class="sb warn">⚠ 当交易成本超过 15bp 后策略明显失效，需严格控制交易成本。</div>
+          <div class="sb ok">✅ lookback 3w~6w 区间策略表现稳定，非单一参数点依赖。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>下一步建议</h3>
+        <ol style="font-size:12px;color:var(--text);line-height:2;padding-left:20px">
+          <li>继续观察样本外表现，若未来 6 个月夏普降至 0.5 以下，考虑暂停策略</li>
+          <li>可在实盘前引入波动率过滤，降低高波动环境下的回撤</li>
+          <li>建议 Universe 保持至少 5 只 ETF，以维持截面分散度</li>
+          <li>每季度重新运行 Walk-forward，评估策略稳定性</li>
+        </ol>
       </div>
     </div>
 
