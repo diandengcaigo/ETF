@@ -102,10 +102,11 @@ etf-quant-lab/
 ### 当前状态
 
 - 方案版本: v6.3.4（方案冻结）
-- 代码版本: **v0.2.0**（Sprint 0-8 完成）
+- 代码版本: **v0.3.0**（Sprint 0-11 完成）
 - Gate A + Gate B + 回测引擎已实现
-- 220 个单元测试，ruff 零 lint
+- 228 个单元测试，ruff 零 lint
 - 12 只 ETF Universe（2 宽基 + 10 行业）
+- 7 因子（ret_1w/4w, vol_4w, vol_adj, turnover, ma_cross, rank）
 - **不接券商，不持真实密钥，不自动下单**
 
 ### 重要声明

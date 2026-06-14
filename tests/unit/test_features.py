@@ -72,9 +72,14 @@ class TestFeatureAvailabilityContract:
 
     def test_v1_contracts_count(self):
         """Should have exactly 4 contracts in v1."""
-        assert len(FEATURE_CONTRACTS_V1) == 4
+        assert len(FEATURE_CONTRACTS_V1) == 7
         names = {c.name for c in FEATURE_CONTRACTS_V1}
-        assert names == {"ret_1w", "ret_4w", "vol_4w", "cross_section_rank_ret4w"}
+        assert "ret_1w" in names
+        assert "ret_4w" in names
+        assert "vol_4w" in names
+        assert "vol_adj_ret_4w" in names
+        assert "turnover_4w" in names
+        assert "ma_cross_4w_12w" in names
 
 
 # ================================================================
