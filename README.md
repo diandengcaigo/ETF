@@ -53,9 +53,9 @@ etf-lab run --strategy equal_weight --start 2024-01-01 --end 2024-12-31
 
 | Gate | 层级 | 职责 | 状态 |
 |------|------|------|------|
-| Gate A | 数据层 | Bitemporal、SnapshotBundle、数据质量门禁 | 待实现 |
-| Gate B | 研究层 | FeatureAvailability、PIT 截面、模型验证 | 待实现 |
-| Native Engine | 回测层 | 透明回测、成交审计、费用/滑点 | 待实现 |
+| Gate A | 数据层 | Bitemporal、SnapshotBundle、数据质量门禁 | ✅ 已实现 |
+| Gate B | 研究层 | FeatureAvailability、PIT 截面、模型验证 | ✅ 已实现 |
+| Native Engine | 回测层 | 透明回测、成交审计、费用/滑点 | ✅ 已实现 |
 | Paper | 执行层 | 模拟账户、信号审批、Kill Switch | 未来 |
 
 ### 项目结构
@@ -102,7 +102,9 @@ etf-quant-lab/
 ### 当前状态
 
 - 方案版本: v6.3.4（方案冻结）
-- 代码版本: v0.1.0-dev（即将开始实现）
+- 代码版本: **v0.1.0**（Sprint 0-5 完成）
+- Gate A + Gate B + 回测引擎已实现
+- 175 个单元测试，ruff 零 lint
 - **不接券商，不持真实密钥，不自动下单**
 
 ### 重要声明
