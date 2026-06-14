@@ -129,6 +129,7 @@ class NativeBacktestEngine:
 
         # Get sorted trading dates
         dates = sorted(price_data["trade_date"].unique())
+        dates = [d.date() if hasattr(d, 'date') else d for d in dates]
         dates = [d for d in dates if start <= d <= end]
 
         if not dates:
@@ -153,7 +154,9 @@ class NativeBacktestEngine:
     ) -> None:
         """Process a single trading day."""
         # 1. Load daily prices
-        day_data = price_data[price_data["trade_date"] == trade_date]
+        day_data = price_data[price_data["trade_date"].apply(
+            lambda d: d.date() if hasattr(d, 'date') else d
+        ) == trade_date]
         prices: dict[str, float] = {}
         for _, row in day_data.iterrows():
             prices[row["symbol"]] = float(row["close"])

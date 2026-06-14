@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ETF Quant Lab v0.5.2 — 个人量化实验室</title>
+<title>ETF Quant Lab v0.8.0 — 个人量化实验室</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <style>
 :root {
@@ -54,7 +54,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh
 .card h3{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:12px}
 .card h3 .cb{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:500}
 .mr{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
-.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;transition:border-color 0.2s;}
+.mc:hover{border-color:var(--border-hover);}
 .mc .ml{font-size:11px;color:var(--text-muted);margin-bottom:3px}
 .mc .mv{font-size:20px;font-weight:700;color:var(--text-bright);font-family:var(--mono)}
 .mc .mv.pos{color:var(--success)}.mc .mv.neg{color:var(--danger)}.mc .mv.warn{color:var(--warning)}
@@ -117,7 +118,7 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 <div id="app">
 
 <div id="sidebar">
-  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.5.2 · A股ETF周频轮动实验室</span></div>
+  <div class="logo"><h1>ETF Quant Lab</h1><span>v0.8.0 · A股ETF周频轮动实验室</span></div>
   <nav>
     <div class="sec">总览</div>
     <div class="ni on" data-page="dashboard"><span class="ic">⌂</span>Dashboard</div>
@@ -127,15 +128,28 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
     <div class="ni" data-page="backtest"><span class="ic">📈</span>回测中心</div>
     <div class="ni" data-page="experiments"><span class="ic">⚗</span>实验管理</div>
     <div class="ni" data-page="robustness"><span class="ic">⊕</span>稳健性分析</div>
+    <div class="ni" data-page="compare"><span class="ic">⇄</span>策略对比</div>
+    <div class="ni" data-page="outofsample"><span class="ic">◫</span>样本外测试</div>
+    <div class="ni" data-page="walkforward"><span class="ic">▦</span>Walk-forward</div>
     <div class="sec" style="margin-top:8px">数据</div>
     <div class="ni" data-page="datacenter"><span class="ic">⬡</span>数据中心</div>
     <div class="ni" data-page="dataquality"><span class="ic">✅</span>数据质量</div>
     <div class="ni" data-page="universe"><span class="ic">⊞</span>Universe</div>
+    <div class="sec" style="margin-top:8px">报告</div>
+    <div class="ni" data-page="report"><span class="ic">📝</span>策略报告</div>
     <div class="sec" style="margin-top:8px">执行</div>
-    <div class="ni" data-page="paper" style="opacity:0.5"><span class="ic">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px">v0.7</span></div>
+    <div class="ni" data-page="paper"><span class="ic">⏻</span>Paper 模拟</div>
+    <div class="sec" style="margin-top:8px">复盘</div>
+    <div class="ni" data-page="execution"><span class="ic">📒</span>执行记录</div>
+    <div class="ni" data-page="weeklyreview"><span class="ic">🗓</span>周度复盘</div>
+    <div class="sec" style="margin-top:8px">系统</div>
+    <div class="ni" data-page="riskcenter"><span class="ic">🛡</span>风控中心</div>
+    <div class="ni" data-page="systemlog"><span class="ic">📜</span>系统日志</div>
+    <div class="ni" data-page="signallog"><span class="ic">⚡</span>信号日志</div>
+    <div class="ni" data-page="datalog"><span class="ic">⬡</span>数据日志</div>
   </nav>
   <div class="status-bar"><div class="dot"></div> 系统可运行 · Gate A PASS · 风控 WARN</div>
-  <div class="version">v0.5.2-prototype · cost/universe/config fixed</div>
+  <div class="version">v0.8.0-prototype · 风控中心与系统日志完成</div>
 </div>
 
 <div id="main">
@@ -145,7 +159,6 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
   </div>
   <div id="content">
 
-    <!-- DASHBOARD -->
     <div class="pg on" id="page-dashboard">
       <div class="action-card">
         <div class="ac-title">今日行动：需要调仓<span class="ac-badge buy">调仓日</span></div>
@@ -173,15 +186,26 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       <div class="mr">
         <div class="mc"><div class="ml">📡 数据状态</div><div class="mv pos" style="font-size:14px">已更新</div><div class="md">snap_20250630 · 16:35</div></div>
         <div class="mc"><div class="ml">🎯 策略状态</div><div class="mv pos" style="font-size:14px">正常运行</div><div class="md">momentum_top1</div></div>
-        <div class="mc"><div class="ml">🛡 风控状态</div><div class="mv warn" style="font-size:14px">软预警</div><div class="md">回撤 -18.3%，未触发硬停止</div></div>
+        <div class="mc" onclick="navTo('riskcenter')" style="cursor:pointer"><div class="ml">🛡 风控状态</div><div class="mv warn" style="font-size:14px">软预警</div><div class="md">回撤 -18.3%，未触发硬停止</div></div>
         <div class="mc"><div class="ml">📊 信号状态</div><div class="mv warn" style="font-size:14px">待确认</div><div class="md">2025-06-27 生成</div></div>
-        <div class="mc"><div class="ml">⏻ Paper</div><div class="mv" style="font-size:14px;color:var(--text-muted)">未启用</div><div class="md">v0.7 开放</div></div>
+        <div class="mc" onclick="navTo('paper')" style="cursor:pointer"><div class="ml">⏻ Paper</div><div class="mv pos" style="font-size:14px">已启用</div><div class="md">支持模拟下单验证</div></div>
       </div>
       <div class="g2">
         <div class="card"><h3>策略权益曲线 <span class="cb bb">2024-01 ~ 2025-06</span></h3><div class="chart ch" id="d-equity"></div></div>
-        <div class="card"><h3>策略对比总览</h3><table><tr><th>策略</th><th>年化</th><th>波动</th><th>夏普</th><th>回撤</th><th>胜率</th><th>换手</th></tr>
-          <tr class="hl"><td>momentum_top1</td><td class="pos">+12.4%</td><td>15.1%</td><td>0.82</td><td class="neg">-18.3%</td><td>56%</td><td>8.2x</td></tr>
-          <tr><td>equal_weight</td><td class="pos">+6.8%</td><td>13.3%</td><td>0.51</td><td class="neg">-14.1%</td><td>52%</td><td>0.3x</td></tr></table></div>
+        <div class="card"><h3>策略对比总览</h3>
+          <table>
+            <thead>
+              <tr><th>策略</th><th>年化</th><th>夏普</th><th>回撤</th><th>胜率</th><th>换手</th></tr>
+            </thead>
+            <tbody id="dashboard-strategy-body"></tbody>
+          </table>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-s" onclick="navTo('compare')">⇄ 策略对比</button>
+            <button class="btn btn-s" onclick="navTo('outofsample')">◫ 样本外测试</button>
+            <button class="btn btn-s" onclick="navTo('walkforward')">▦ Walk-forward</button>
+            <button class="btn btn-s" onclick="navTo('report')">📝 策略报告</button>
+          </div>
+        </div>
       </div>
       <div class="g3" style="margin-top:14px">
         <div class="card"><h3>Gate A</h3><table><tr><td>Bitemporal</td><td><span class="badge bg">PASS</span></td></tr><tr><td>SnapshotBundle</td><td><span class="badge bg">PASS</span></td></tr></table></div>
@@ -195,7 +219,6 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       </div>
     </div>
 
-    <!-- 今日信号 -->
     <div class="pg" id="page-signal">
       <div class="fb" style="margin-bottom:14px">
         <div style="display:flex;gap:16px;align-items:center">
@@ -227,7 +250,6 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
           <button class="btn btn-s" onclick="exportTradeList()">📤 导出交易清单</button>
         </div>
       </div>
-      <!-- 调仓计划详情 -->
       <div class="card" style="margin-top:14px;background:var(--surface2);border:1px solid var(--border)">
         <h3>🧾 调仓计划详情</h3>
         <table>
@@ -275,7 +297,6 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       </div>
     </div>
 
-    <!-- 策略配置 -->
     <div class="pg" id="page-config">
       <div class="fb" style="margin-bottom:14px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">策略配置：momentum_top1</h3><div style="display:flex;gap:8px"><button class="btn btn-s" onclick="saveConfig()">💾 保存配置</button><button class="btn btn-p" onclick="runBacktest()">▶ 运行回测</button></div></div>
       <div class="g2">
@@ -317,7 +338,6 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       </div>
     </div>
 
-    <!-- 回测中心 -->
     <div class="pg" id="page-backtest">
       <div class="fb" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><select><option>momentum_top1</option></select><span class="tm">2024-01-02 ~ 2025-06-30</span></div><button class="btn btn-s" onclick="navTo('config')">⚙ 查看策略配置</button></div>
       <div class="sb warn">⚠ 当前回测样本较短，且 Universe 仅 5 只 ETF，结果仅用于策略研究，不代表实盘收益。</div>
@@ -327,20 +347,40 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
         <div class="info-row"><span class="ik">手续费：</span><span class="iv">5bp</span><span class="ik" style="margin-left:20px">滑点：</span><span class="iv">2bp</span><span class="ik" style="margin-left:20px">快照：</span><span class="iv">snap_20250630</span><span class="ik" style="margin-left:20px">执行假设：</span><span class="iv">信号后下一交易日成交</span></div>
       </div>
       <div class="mr"><div class="mc"><div class="ml">年化收益</div><div class="mv pos">+12.4%</div></div><div class="mc"><div class="ml">夏普</div><div class="mv">0.82</div></div><div class="mc"><div class="ml">最大回撤</div><div class="mv neg">-18.3%</div></div><div class="mc"><div class="ml">Calmar</div><div class="mv">0.68</div></div></div>
-      <div class="g2"><div class="card"><h3>权益曲线</h3><div class="chart ch" id="bt-equity"></div></div>
+      <div class="g2">
+        <div class="card"><h3>权益曲线</h3><div class="chart ch" id="bt-equity"></div></div>
         <div class="card"><h3>收益来源</h3><table><tr><th>标的</th><th>贡献</th></tr><tr><td>SH.510300</td><td class="pos">+8.2%</td></tr><tr><td>交易成本</td><td class="neg">-0.7%</td></tr></table></div>
+      </div>
+      
+      <div class="card" style="margin-top:14px">
+        <h3>交易明细</h3>
+        <table>
+          <tr><th>日期</th><th>操作</th><th>标的</th><th>数量</th><th>价格</th><th>金额</th><th>原因</th></tr>
+          <tr><td>2025-06-30</td><td>SELL</td><td>SH.510050</td><td>17,300</td><td>2.741</td><td>47,419.30</td><td>排名降至第2</td></tr>
+          <tr><td>2025-06-30</td><td>BUY</td><td>SH.510300</td><td>12,200</td><td>3.852</td><td>46,994.40</td><td>排名升至第1</td></tr>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:14px;border-left:3px solid var(--warning)">
+        <h3>回测可信度评分 <span class="badge by">B+</span></h3>
+        <div class="sb ok" style="margin-bottom:8px;">✅ 使用 Snapshot 数据，避免未来函数。</div>
+        <div class="sb warn" style="margin-bottom:8px;">⚠ 样本较短，仅覆盖 2024-2025，仍需更长周期验证。</div>
+        <div class="sb warn" style="margin-bottom:0;">⚠ Universe 仅 5 只 ETF，截面宽度有限。</div>
       </div>
     </div>
 
-    <!-- 实验管理 (v0.5.1: +操作列) -->
     <div class="pg" id="page-experiments">
       <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">实验列表</h3></div>
-      <div class="card"><table><tr><th>Run ID</th><th>策略</th><th>年化</th><th>夏普</th><th>回撤</th><th>稳健性</th><th>状态</th><th>操作</th></tr>
-        <tr class="hl"><td>run_a3f2c1</td><td>momentum_top1</td><td class="pos">+12.4%</td><td>0.82</td><td class="neg">-18.3%</td><td><span class="badge by">B+</span></td><td><span class="badge bg">DONE</span></td><td><button class="btn btn-s" style="padding:3px 8px;font-size:10px" onclick="navTo('backtest')">查看</button> <button class="btn btn-s" style="padding:3px 8px;font-size:10px" onclick="showToast('已复制该实验参数。','ok')">复制</button></td></tr>
-        <tr><td>run_f9a1b4</td><td>momentum_top2</td><td class="pos">+9.1%</td><td>0.64</td><td class="neg">-16.7%</td><td><span class="badge bb">B</span></td><td><span class="badge bg">DONE</span></td><td><button class="btn btn-s" style="padding:3px 8px;font-size:10px" onclick="navTo('backtest')">查看</button></td></tr></table></div>
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>Run ID</th><th>策略</th><th>年化</th><th>夏普</th><th>回撤</th><th>稳健性</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="experiment-table-body"></tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- 稳健性分析 (v0.5.1: +结论卡) -->
     <div class="pg" id="page-robustness">
       <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">稳健性分析: momentum_top1</h3></div>
       <div class="card" style="border-left:3px solid var(--warning)"><h3>稳健性结论</h3>
@@ -349,15 +389,151 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
         <div class="sb warn">⚠ 当交易成本超过 15bp 后策略明显失效，后续实盘必须严格控制手续费、滑点和调仓频率。</div>
       </div>
       <div class="g2"><div class="card"><h3>费用敏感性</h3><div class="chart ch2" id="rb-cost"></div></div><div class="card"><h3>参数热力图</h3><div class="chart ch2" id="rb-heat"></div></div></div>
+      <div class="card" style="margin-top:14px"><h3>Universe 敏感性分析</h3>
+        <table><tr><th>Universe 设置</th><th>年化收益</th><th>夏普</th><th>最大回撤</th><th>结论</th></tr>
+          <tr><td>仅宽基 ETF</td><td class="pos">+10.2%</td><td>0.70</td><td class="neg">-17.5%</td><td>稳定</td></tr>
+          <tr><td>宽基 + 黄金</td><td class="pos">+11.4%</td><td>0.76</td><td class="neg">-15.8%</td><td>更稳</td></tr>
+          <tr class="hl"><td>宽基 + 黄金 + 海外</td><td class="pos">+12.4%</td><td>0.82</td><td class="neg">-18.3%</td><td>收益高但波动大</td></tr>
+          <tr><td>剔除纳指 ETF</td><td class="pos">+10.9%</td><td>0.74</td><td class="neg">-16.2%</td><td>可接受</td></tr>
+          <tr><td>剔除黄金 ETF</td><td class="pos">+12.0%</td><td>0.78</td><td class="neg">-19.0%</td><td>回撤变大</td></tr>
+        </table>
+        <div class="tm" style="margin-top:8px">结论：黄金 ETF 有效降低回撤（-15.8% vs -17.5%），纳指 ETF 提升收益但增加波动，策略不依赖单一 ETF。</div>
+      </div>
     </div>
 
-    <!-- 数据中心 -->
+    <div class="pg" id="page-compare">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">策略对比</h3><span class="tm">选择多个策略进行比较</span></div>
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+          <label style="font-size:12px;color:var(--text);cursor:pointer"><input type="checkbox" checked onchange="updateCompare()" class="cc" data-id="momentum_top1"> momentum_top1</label>
+          <label style="font-size:12px;color:var(--text);cursor:pointer"><input type="checkbox" checked onchange="updateCompare()" class="cc" data-id="momentum_top2"> momentum_top2</label>
+          <label style="font-size:12px;color:var(--text);cursor:pointer"><input type="checkbox" checked onchange="updateCompare()" class="cc" data-id="equal_weight"> equal_weight</label>
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid var(--primary)"><h3>核心结论</h3>
+        <div id="cmp-conclusion" style="font-size:12px;line-height:1.8">
+          momentum_top1 收益最高（+12.4%），但回撤最大（-18.3%）并触发软预警。<br>
+          momentum_top2 收益居中（+9.1%），回撤略低（-16.7%），适合作为备选。<br>
+          equal_weight 收益最低（+6.8%），但稳定性最好（回撤-14.1%，换手仅 0.3x/年）。
+        </div>
+      </div>
+      <div class="card"><h3>核心指标对比</h3>
+        <table><thead><tr><th>策略</th><th>年化收益</th><th>夏普</th><th>最大回撤</th><th>Calmar</th><th>换手率</th><th>稳健性</th></tr></thead>
+          <tbody id="cmp-table-body"></tbody>
+        </table>
+      </div>
+      <div class="g2"><div class="card"><h3>权益曲线对比</h3><div class="chart ch" id="cmp-equity"></div></div>
+        <div class="card"><h3>回撤对比</h3><div class="chart ch" id="cmp-dd"></div></div>
+      </div>
+    </div>
+
+    <div class="pg" id="page-outofsample">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">样本外测试</h3><span class="tm">策略：momentum_top1</span></div>
+      <div class="card" style="border-left:3px solid var(--primary);margin-bottom:14px">
+        <div class="info-row"><span class="ik">训练区间：</span><span class="iv">2020-01-01 ~ 2023-12-31</span><span class="ik" style="margin-left:20px">测试区间：</span><span class="iv">2024-01-01 ~ 2025-06-30</span></div>
+      </div>
+      <div class="g2">
+        <div class="card"><h3>样本内表现 (2020-2023)</h3>
+          <table><tr><th>指标</th><th>数值</th></tr>
+            <tr><td>年化收益</td><td class="pos">+14.8%</td></tr>
+            <tr><td>夏普比率</td><td>0.95</td></tr>
+            <tr><td>最大回撤</td><td class="neg">-16.2%</td></tr>
+            <tr><td>Calmar</td><td>0.91</td></tr>
+            <tr><td>胜率</td><td>58.5%</td></tr></table>
+        </div>
+        <div class="card"><h3>样本外表现 (2024-2025)</h3>
+          <table><tr><th>指标</th><th>数值</th><th>衰减</th></tr>
+            <tr><td>年化收益</td><td class="pos">+12.4%</td><td class="neg">-16.2%</td></tr>
+            <tr><td>夏普比率</td><td>0.82</td><td class="neg">-13.7%</td></tr>
+            <tr><td>最大回撤</td><td class="neg">-18.3%</td><td class="neg">+13.0%</td></tr>
+            <tr><td>Calmar</td><td>0.68</td><td class="neg">-25.3%</td></tr>
+            <tr><td>胜率</td><td>56.2%</td><td class="neg">-3.9%</td></tr></table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>样本内 / 样本外核心指标对比</h3>
+        <div class="chart ch2" id="oos-metrics"></div>
+        <div class="tm" style="margin-top:8px">注：最大回撤以绝对值展示，数值越高代表回撤越深；夏普和 Calmar 数值越高越好。</div>
+      </div>
+      <div class="card" style="margin-top:14px;border-left:3px solid var(--warning)"><h3>过拟合风险判断 <span class="badge by">中等风险</span></h3>
+        <div class="sb warn">⚠ 样本外夏普下降 13.7%，收益下降 16.2%，回撤增大 13.0%。策略存在一定衰减，但样本外收益仍为正，夏普仍高于 0.8，策略没有完全失效。</div>
+        <div class="sb ok">✅ 建议继续观察样本外表现，如果未来 6 个月夏普继续下降至 0.5 以下，应考虑暂停该策略或重新优化参数。</div>
+      </div>
+    </div>
+
+    <div class="pg" id="page-walkforward">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">Walk-forward 测试</h3><span class="tm">策略：momentum_top1 · 滚动窗口 2年训练/1年测试</span></div>
+      <div class="card" style="border-left:3px solid var(--primary);margin-bottom:14px">
+        <div class="info-row"><span class="ik">训练窗口：</span><span class="iv">2 年（约 480 个交易日）</span><span class="ik" style="margin-left:20px">测试窗口：</span><span class="iv">1 年（约 240 个交易日）</span></div>
+      </div>
+      <div class="card">
+        <h3>窗口表现</h3>
+        <table>
+          <thead>
+            <tr><th>窗口</th><th>训练区间</th><th>测试区间</th><th>测试收益</th><th>夏普</th><th>最大回撤</th><th>状态</th></tr>
+          </thead>
+          <tbody id="wf-table-body"></tbody>
+        </table>
+      </div>
+      <div class="g2" style="margin-top:14px">
+        <div class="card"><h3>各窗口收益 & 夏普</h3><div class="chart ch2" id="wf-return"></div></div>
+        <div class="card"><h3>各窗口最大回撤</h3><div class="chart ch2" id="wf-dd"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px;border-left:3px solid var(--warning)"><h3>Walk-forward 结论 <span class="badge by">基本稳定</span></h3>
+        <div class="sb ok">✅ 4 个测试窗口中，3 个为正收益，1 个偏弱。策略具备一定跨时期稳定性。</div>
+        <div class="sb warn">⚠ W4 窗口（2025H1）夏普仅 0.46，回撤 -18.3%，在弱趋势市场中策略表现下降。</div>
+      </div>
+    </div>
+
+    <div class="pg" id="page-report">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">策略报告：momentum_top1</h3><span class="tm">2025-06-30 生成</span></div>
+      <div class="card"><h3>策略摘要</h3>
+        <p style="font-size:12px;line-height:1.8;color:var(--text)">
+          momentum_top1 是一个基于 4 周动量排名的 ETF 周频轮动策略。当前 Universe 包含 5 只 ETF，覆盖 A 股宽基、商品和海外资产。
+          在 2024-01-02 至 2025-06-30 的回测区间内，策略年化收益为 +12.4%，夏普比率为 0.82，最大回撤为 -18.3%。
+          相比 equal_weight 基准，策略取得更高收益，但也承担了更高回撤和更高换手。
+        </p>
+      </div>
+      <div class="g2" style="margin-top:14px">
+        <div class="card"><h3>参数摘要</h3>
+          <div class="info-row"><span class="ik">策略类型：</span><span class="iv">ETF 动量轮动</span></div>
+          <div class="info-row"><span class="ik">动量窗口：</span><span class="iv">4 周</span></div>
+          <div class="info-row"><span class="ik">持仓数量：</span><span class="iv">Top 1</span></div>
+          <div class="info-row"><span class="ik">手续费：</span><span class="iv">5bp</span><span class="ik" style="margin-left:20px">滑点：</span><span class="iv">2bp</span></div>
+        </div>
+        <div class="card"><h3>风险提示</h3>
+          <div class="sb warn">⚠ 样本外夏普较样本内下降 13.7%，存在一定过拟合风险。</div>
+          <div class="sb warn">⚠ 当交易成本超过 15bp 后策略明显失效，需严格控制交易成本。</div>
+          <div class="sb ok">✅ lookback 3w~6w 区间策略表现稳定，非单一参数点依赖。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Walk-forward 结论</h3>
+        <div class="sb ok">✅ 4 个测试窗口中，3 个表现较好，策略具备一定跨时期稳定性。</div>
+        <div class="sb warn">⚠ W4 窗口表现偏弱，夏普降至 0.46，说明弱趋势市场中策略表现下降。</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>Universe 敏感性结论</h3>
+        <div class="sb ok">✅ 加入黄金 ETF 后最大回撤下降，说明黄金对组合稳定性有帮助。</div>
+        <div class="sb warn">⚠ 加入纳指 ETF 后收益提升但最大回撤扩大，说明海外资产增加了波动。</div>
+      </div>
+
+      <div class="card" style="margin-top:14px"><h3>下一步建议</h3>
+        <ol style="font-size:12px;color:var(--text);line-height:2;padding-left:20px">
+          <li>继续观察样本外表现，若未来 6 个月夏普降至 0.5 以下，考虑暂停策略</li>
+          <li>可在实盘前引入波动率过滤，降低高波动环境下的回撤</li>
+          <li>建议 Universe 保持至少 5 只 ETF，以维持截面分散度</li>
+          <li>每季度重新运行 Walk-forward，评估策略稳定性</li>
+        </ol>
+      </div>
+    </div>
+
     <div class="pg" id="page-datacenter">
       <div class="mr"><div class="mc"><div class="ml">AKShare</div><div class="mv pos" style="font-size:14px">HEALTHY</div></div><div class="mc"><div class="ml">快照总数</div><div class="mv" style="font-size:14px">247</div></div></div>
       <div class="card"><h3>快照列表</h3><table><tr><th>ID</th><th>日期</th><th>质量</th></tr><tr><td>snap_20250630</td><td>2025-06-30</td><td><span class="badge bg">PASS</span></td></tr></table></div>
     </div>
 
-    <!-- 数据质量（v0.5.1独立页） -->
     <div class="pg" id="page-dataquality">
       <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">数据质量报告</h3><span class="tm">Snapshot: snap_20250630 · Provider: AKShare</span></div>
       <div class="mr"><div class="mc"><div class="ml">总体状态</div><div class="mv pos" style="font-size:14px">PASS</div><div class="md">允许生成信号</div></div><div class="mc"><div class="ml">检查项目</div><div class="mv" style="font-size:14px">7 项</div><div class="md">6 PASS · 1 WARN</div></div><div class="mc"><div class="ml">异常标的</div><div class="mv warn" style="font-size:14px">SH.510050</div><div class="md">成交量偏低</div></div></div>
@@ -372,21 +548,114 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
       <div class="card" style="margin-top:14px"><h3>结论</h3><div class="sb ok">✅ 当前快照通过数据质量检查，可用于回测和信号生成。</div><div class="sb warn">⚠ SH.510050 成交量偏低，后续需观察。</div></div>
     </div>
 
-    <!-- Universe (v0.5.1: +交易状态) -->
     <div class="pg" id="page-universe">
       <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">Universe: equity_etf_v2</h3><span class="tm">5 只入选</span></div>
-      <div class="card"><table><tr><th>Symbol</th><th>名称</th><th>类别</th><th>日均成交</th><th>费率</th><th>入选原因</th><th>交易状态</th></tr>
-        <tr><td>SH.510300</td><td>沪深300ETF</td><td>宽基</td><td>¥25亿</td><td>0.60%</td><td>流动性极好</td><td><span class="badge bg">可交易</span></td></tr>
-        <tr><td>SH.510050</td><td>上证50ETF</td><td>宽基</td><td>¥18亿</td><td>0.60%</td><td>历史最长</td><td><span class="badge bg">可交易</span></td></tr>
-        <tr><td>SZ.159915</td><td>创业板ETF</td><td>宽基</td><td>¥15亿</td><td>0.50%</td><td>成长风格</td><td><span class="badge bg">可交易</span></td></tr>
-        <tr><td>SH.518880</td><td>黄金ETF</td><td>商品</td><td>¥8亿</td><td>0.60%</td><td>避险资产</td><td><span class="badge bg">可交易</span></td></tr>
-        <tr><td>SH.513100</td><td>纳指ETF</td><td>海外</td><td>¥5亿</td><td>0.80%</td><td>海外暴露</td><td><span class="badge by">注意溢价</span></td></tr></table></div>
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>Symbol</th><th>名称</th><th>类别</th><th>日均成交</th><th>费率</th><th>入选原因</th><th>交易状态</th></tr>
+          </thead>
+          <tbody id="universe-table-body"></tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Paper -->
     <div class="pg" id="page-paper">
-      <div class="sb warn">⏻ Paper 模拟将在 v0.7 启用。</div>
-      <div class="mr"><div class="mc"><div class="ml">Kill Switch</div><div class="mv pos" style="font-size:14px">ARMED</div></div></div>
+      <div class="fb" style="margin-bottom:12px">
+        <h3 style="font-size:14px;color:var(--text-bright);margin:0">Paper 模拟账户</h3>
+        <span class="tm">mock account · 不会真实下单</span>
+      </div>
+    
+      <div class="mr">
+        <div class="mc"><div class="ml">初始资金</div><div class="mv" id="paper-initial">--</div></div>
+        <div class="mc"><div class="ml">当前现金</div><div class="mv" id="paper-cash">--</div></div>
+        <div class="mc"><div class="ml">持仓市值</div><div class="mv" id="paper-position-value">--</div></div>
+        <div class="mc"><div class="ml">总资产</div><div class="mv" id="paper-total-asset">--</div></div>
+        <div class="mc"><div class="ml">累计收益</div><div class="mv" id="paper-return">--</div></div>
+      </div>
+    
+      <div class="g2">
+        <div class="card"><h3>Paper 净值曲线</h3><div class="chart ch" id="paper-equity"></div></div>
+        <div class="card"><h3>当前持仓</h3>
+          <table>
+            <thead><tr><th>标的</th><th>数量</th><th>成本价</th><th>最新价</th><th>市值</th><th>盈亏</th></tr></thead>
+            <tbody id="paper-holding-body"></tbody>
+          </table>
+        </div>
+      </div>
+    
+      <div class="card" style="margin-top:14px">
+        <h3>Paper 订单</h3>
+        <table>
+          <thead><tr><th>订单ID</th><th>日期</th><th>方向</th><th>标的</th><th>数量</th><th>价格</th><th>金额</th><th>状态</th></tr></thead>
+          <tbody id="paper-order-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pg" id="page-execution">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">执行记录</h3><span class="tm">signal vs actual execution</span></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>时间</th><th>信号ID</th><th>建议动作</th><th>实际动作</th><th>状态</th><th>人工备注</th></tr></thead>
+          <tbody id="execution-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pg" id="page-weeklyreview">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">周度复盘</h3><span class="tm">Week of 2025-06-30</span></div>
+      <div class="mr">
+        <div class="mc"><div class="ml">本周信号</div><div class="mv">1</div></div>
+        <div class="mc"><div class="ml">已执行</div><div class="mv pos">1</div></div>
+        <div class="mc"><div class="ml">跳过</div><div class="mv warn">0</div></div>
+        <div class="mc"><div class="ml">本周收益</div><div class="mv pos">+0.8%</div></div>
+      </div>
+      <div class="card">
+        <h3>复盘结论</h3>
+        <div class="sb ok">✅ 本周调仓按计划执行，无明显执行偏差。</div>
+        <div class="sb warn">⚠ 当前策略处于最大回撤软预警状态，下周继续观察。</div>
+      </div>
+    </div>
+
+    <div class="pg" id="page-riskcenter">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">风控中心</h3><span class="tm">统一管理 STOP / WARN / PASS</span></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>规则ID</th><th>类型</th><th>规则</th><th>级别</th><th>实际值</th><th>状态</th></tr></thead>
+          <tbody id="risk-rule-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pg" id="page-systemlog">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">系统日志</h3></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>时间</th><th>类型</th><th>内容</th></tr></thead>
+          <tbody id="system-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pg" id="page-signallog">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">信号日志</h3></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>时间</th><th>类型</th><th>内容</th></tr></thead>
+          <tbody id="signal-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pg" id="page-datalog">
+      <div class="fb" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">数据日志</h3></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>时间</th><th>类型</th><th>内容</th></tr></thead>
+          <tbody id="data-log-body"></tbody>
+        </table>
+      </div>
     </div>
 
   </div>
@@ -395,23 +664,327 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 <div id="toast" class="toast"></div>
 
 <script>
-function navTo(p){document.querySelectorAll('#sidebar .ni').forEach(i=>i.classList.remove('on'));document.querySelectorAll('.pg').forEach(pg=>pg.classList.remove('on'));const t=document.getElementById('page-'+p);if(t)t.classList.add('on');const ni=document.querySelector(`#sidebar .ni[data-page="${p}"]`);if(ni)ni.classList.add('on');document.getElementById('page-title').textContent=ni?ni.textContent.replace(/v0\.[0-9]/,'').trim():p;setTimeout(R,100)}
+// --- 核心工具函数 ---
+function navTo(p){document.querySelectorAll('#sidebar .ni').forEach(i=>i.classList.remove('on'));document.querySelectorAll('.pg').forEach(pg=>pg.classList.remove('on'));const t=document.getElementById('page-'+p);if(t)t.classList.add('on');const ni=document.querySelector(`#sidebar .ni[data-page="${p}"]`);if(ni)ni.classList.add('on');document.getElementById('page-title').textContent=ni?ni.textContent.replace(/v0\.[0-9]/,'').trim():p;setTimeout(R,100);if(p==='compare')setTimeout(updateCompare,250)}
 document.querySelectorAll('#sidebar .ni').forEach(item=>{item.addEventListener('click',()=>{const p=item.dataset.page;if(!p||item.style.opacity==='0.5')return;navTo(p)})});
 (function(){const b=document.getElementById('thm');const h=document.documentElement;const s=localStorage.getItem('etf-lab-theme')||'dark';h.setAttribute('data-theme',s);b.textContent=s==='light'?'☾':'☀';b.addEventListener('click',()=>{const n=h.getAttribute('data-theme')==='light'?'dark':'light';h.setAttribute('data-theme',n);localStorage.setItem('etf-lab-theme',n);b.textContent=n==='light'?'☾':'☀'})})();
 function tc(){document.getElementById('clock').textContent=new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}tc();setInterval(tc,1000);
-
-// Toast + mock interactions (v0.5.1)
 function showToast(msg,type){const t=document.getElementById('toast');if(!t)return;t.className='toast '+(type||'ok');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none'},2600)}
-function generatePlan(){showToast('已生成调仓计划：卖出 510050，买入 510300，等待人工确认。','ok')}
-function markExecuted(){showToast('已标记为执行完成，并写入 mock 执行记录。','ok')}
-function ignoreSignal(){showToast('已忽略本次信号。建议后续补充忽略原因字段。','warn')}
-function confirmExecution(){showToast('已确认执行。本版本为 mock，不会真实下单。','ok')}
-function skipSignal(){const r=prompt('请输入跳过本次信号的原因：');if(r)showToast('已记录原因：'+r,'warn');else showToast('已取消跳过操作。','warn')}
-function exportTradeList(){const csv=[['date','symbol','side','qty','price','amount'],['2025-06-30','SH.510050','SELL','17300','2.741','47419.30'],['2025-06-30','SH.510300','BUY','12200','3.852','46994.40']].map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rebalance_plan_20250630.csv';a.click();URL.revokeObjectURL(url);showToast('交易清单已导出 CSV。','ok')}
-function saveConfig(){showToast('策略配置已保存到本地 mock 状态。','ok')}
-function runBacktest(){showToast('已创建回测任务 run_mock_001，跳转回测中心查看结果。','ok');navTo('backtest')}
+function pct(v){return (v>=0?'+':'')+(v*100).toFixed(1)+'%'}
+function negPct(v){return (v*100).toFixed(1)+'%'}
+function money(v){return '¥'+Number(v).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 
-// Charts
+// --- 统一数据层 (v0.6.3+) ---
+const SIGNAL={
+  signalId:'sig_20250627_mom_top1',
+  strategy:'momentum_top1',
+  signalDate:'2025-06-27',
+  executionDate:'2025-06-30',
+  snapshotId:'snap_20250630',
+  current:{symbol:'SH.510050',name:'上证50ETF',qty:17300,price:2.741,amount:47419.30},
+  target:{symbol:'SH.510300',name:'沪深300ETF',qty:12200,price:3.852,amount:46994.40},
+  cost:{fee:47.21,slippage:18.88,cashRemain:358.81},
+  reason:'4周动量排名切换，SH.510300(+3.82%) 超越 SH.510050(+1.24%)',
+  riskStatus:'WARN',
+  status:'PENDING_CONFIRM'
+};
+
+const UNIVERSE=[
+  {symbol:'SH.510300',name:'沪深300ETF',type:'宽基',avgTurnover:'¥25亿',fee:'0.60%',reason:'流动性极好',status:'可交易',badge:'bg'},
+  {symbol:'SH.510050',name:'上证50ETF',type:'宽基',avgTurnover:'¥18亿',fee:'0.60%',reason:'历史最长',status:'可交易',badge:'bg'},
+  {symbol:'SZ.159915',name:'创业板ETF',type:'宽基',avgTurnover:'¥15亿',fee:'0.50%',reason:'成长风格',status:'可交易',badge:'bg'},
+  {symbol:'SH.518880',name:'黄金ETF',type:'商品',avgTurnover:'¥8亿',fee:'0.60%',reason:'避险资产',status:'可交易',badge:'bg'},
+  {symbol:'SH.513100',name:'纳指ETF',type:'海外',avgTurnover:'¥5亿',fee:'0.80%',reason:'海外暴露',status:'注意溢价',badge:'by'}
+];
+
+const EXPERIMENTS=[
+  {runId:'run_a3f2c1',strategy:'momentum_top1',annualReturn:0.124,sharpe:0.82,maxDrawdown:-0.183,robustness:'B+',badge:'by',status:'DONE'},
+  {runId:'run_f9a1b4',strategy:'momentum_top2',annualReturn:0.091,sharpe:0.64,maxDrawdown:-0.167,robustness:'B',badge:'bb',status:'DONE'},
+  {runId:'run_equal_001',strategy:'equal_weight',annualReturn:0.068,sharpe:0.51,maxDrawdown:-0.141,robustness:'A-',badge:'bg',status:'DONE'}
+];
+
+const WALKFORWARD=[
+  {window:'W1',train:'2020-2021',test:'2022',returnPct:5.2,sharpe:0.41,maxDrawdown:12.8,status:'PASS',badge:'bg'},
+  {window:'W2',train:'2021-2022',test:'2023',returnPct:8.7,sharpe:0.63,maxDrawdown:14.2,status:'PASS',badge:'bg'},
+  {window:'W3',train:'2022-2023',test:'2024',returnPct:15.2,sharpe:1.03,maxDrawdown:10.5,status:'PASS',badge:'bg'},
+  {window:'W4',train:'2023-2024',test:'2025H1',returnPct:3.6,sharpe:0.46,maxDrawdown:18.3,status:'WARN',badge:'by'}
+];
+
+const UNIVERSE_SENSITIVITY=[
+  {name:'仅宽基 ETF',annualReturn:10.2,sharpe:0.70,maxDrawdown:-17.5,conclusion:'稳定',badge:'bg'},
+  {name:'宽基 + 黄金',annualReturn:11.4,sharpe:0.76,maxDrawdown:-15.8,conclusion:'更稳',badge:'bg'},
+  {name:'宽基 + 黄金 + 海外',annualReturn:12.4,sharpe:0.82,maxDrawdown:-18.3,conclusion:'收益高但波动大',badge:'by'},
+  {name:'剔除纳指 ETF',annualReturn:10.9,sharpe:0.74,maxDrawdown:-16.2,conclusion:'可接受',badge:'bg'},
+  {name:'剔除黄金 ETF',annualReturn:12.0,sharpe:0.78,maxDrawdown:-19.0,conclusion:'回撤变大',badge:'by'}
+];
+
+// Mock Strategies (原有数据)
+const STRATEGIES=[{id:'momentum_top1',name:'momentum_top1',label:'Momentum Top 1',robustness:'B+',badgeClass:'by',lineColor:'#39bae6',params:{lookback:'4w',topK:1,feeBp:5,slippageBp:2},metrics:{annualReturn:0.124,sharpe:0.82,maxDrawdown:-0.183,calmar:0.68,turnover:8.2,winRate:0.562},equity:[1.00,1.02,1.14,1.18,1.22,1.24,1.32],drawdown:[0,3,4,3,8,5,2]},{id:'momentum_top2',name:'momentum_top2',label:'Momentum Top 2',robustness:'B',badgeClass:'bb',lineColor:'#7fd962',params:{lookback:'4w',topK:2,feeBp:5,slippageBp:2},metrics:{annualReturn:0.091,sharpe:0.64,maxDrawdown:-0.167,calmar:0.54,turnover:6.5,winRate:0.548},equity:[1.00,1.02,1.10,1.15,1.18,1.20,1.25],drawdown:[0,2,3,2,6,3,1]},{id:'equal_weight',name:'equal_weight',label:'Equal Weight',robustness:'A-',badgeClass:'bg',lineColor:'#6c7a8d',params:{rebalance:'monthly'},metrics:{annualReturn:0.068,sharpe:0.51,maxDrawdown:-0.141,calmar:0.48,turnover:0.3,winRate:0.521},equity:[1.00,1.01,1.08,1.10,1.14,1.14,1.19],drawdown:[0,2,2,1,4,2,1]}];
+
+const PAPER_ACCOUNT={
+  initialCash:50000,
+  cash:358.81,
+  totalAsset:47353.21,
+  cumulativeReturn:-0.0529,
+  updatedAt:'2025-06-30 15:00'
+};
+
+const PAPER_HOLDINGS=[
+  {symbol:'SH.510300',name:'沪深300ETF',qty:12200,costPrice:3.852,lastPrice:3.852,marketValue:46994.40,pnl:0}
+];
+
+const PAPER_ORDERS=[
+  {orderId:'ord_20250630_001',date:'2025-06-30',side:'SELL',symbol:'SH.510050',qty:17300,price:2.741,amount:47419.30,status:'FILLED'},
+  {orderId:'ord_20250630_002',date:'2025-06-30',side:'BUY',symbol:'SH.510300',qty:12200,price:3.852,amount:46994.40,status:'FILLED'}
+];
+
+const PAPER_NAV=[1.00,0.995,1.012,0.982,0.968,0.955,0.947];
+
+const EXECUTION_LOG=[];
+
+const RISK_RULES=[
+  {id:'D-HALT-01',type:'数据风控',name:'数据缺失停止',level:'HALT',actual:'数据完整',status:'PASS',badge:'bg'},
+  {id:'D-HALT-02',type:'数据风控',name:'数据延迟停止',level:'HALT',actual:'06-30 已更新',status:'PASS',badge:'bg'},
+  {id:'S-WARN-01',type:'策略风控',name:'最大回撤软预警',level:'WARN',actual:'-18.3%',status:'WARN',badge:'by'},
+  {id:'S-HALT-04',type:'策略风控',name:'最大回撤硬停止',level:'HALT',actual:'-18.3% > -25%',status:'PASS',badge:'bg'},
+  {id:'E-HALT-02',type:'执行风控',name:'真实下单停止',level:'HALT',actual:'Paper only',status:'N/A',badge:'bb'}
+];
+
+const SYSTEM_LOGS=[];
+const SIGNAL_LOGS=[];
+const DATA_LOGS=[];
+
+
+// --- 渲染与交互函数 ---
+function generatePlan(){showToast('已生成调仓计划：卖出 510050，买入 510300，等待人工确认。','ok')}
+function saveConfig(){showToast('策略配置已保存到本地 mock 状态。','ok')}
+function runBacktest(){
+  showToast('正在运行回测，跳转回测中心...','ok');
+  appendLog(SYSTEM_LOGS, 'INFO', '创建回测任务：run_mock_002');
+  renderLogs('system-log-body', SYSTEM_LOGS);
+  navTo('backtest');
+}
+function exportTradeList(){const csv=[['date','symbol','side','qty','price','amount'],['2025-06-30','SH.510050','SELL','17300','2.741','47419.30'],['2025-06-30','SH.510300','BUY','12200','3.852','46994.40']].map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rebalance_plan_20250630.csv';a.click();URL.revokeObjectURL(url);showToast('交易清单已导出 CSV。','ok')}
+function copyExperiment(runId){showToast('已复制实验参数：'+runId,'ok');}
+
+function markExecuted(){
+  appendExecutionLog({signalId:SIGNAL.signalId,suggestedAction:'SELL 510050 / BUY 510300',actualAction:'MARKED_EXECUTED',status:'EXECUTED',badge:'bg',note:'人工外部执行'});
+  appendLog(SYSTEM_LOGS, 'INFO', '用户手工标记信号已执行');
+  renderLogs('system-log-body', SYSTEM_LOGS);
+  showToast('已标记为执行完成，并写入 mock 执行记录。','ok');
+}
+
+function ignoreSignal(){
+  appendExecutionLog({signalId:SIGNAL.signalId,suggestedAction:'SELL 510050 / BUY 510300',actualAction:'IGNORED',status:'SKIPPED',badge:'by',note:'Dashboard 快捷忽略'});
+  showToast('已忽略本次信号，并写入日志。','warn');
+}
+
+// v0.7.0 & v0.7.1
+function confirmExecution(){
+  createPaperOrdersFromSignal();
+  appendExecutionLog({signalId:SIGNAL.signalId,suggestedAction:'SELL 510050 / BUY 510300',actualAction:'CONFIRMED',status:'EXECUTED',badge:'bg',note:'用户确认执行，写入 Paper 订单'});
+  appendLog(SYSTEM_LOGS, 'INFO', '信号确认执行，已生成 Paper 订单。');
+  renderLogs('system-log-body', SYSTEM_LOGS);
+  showToast('已确认执行，并写入 Paper 模拟订单。','ok');
+  navTo('paper');
+}
+
+function skipSignal(){
+  const r=prompt('请输入跳过本次信号的原因：');
+  if(r){
+    appendExecutionLog({signalId:SIGNAL.signalId,suggestedAction:'SELL 510050 / BUY 510300',actualAction:'SKIPPED',status:'SKIPPED',badge:'by',note:r});
+    appendLog(SYSTEM_LOGS, 'WARN', '用户跳过信号，原因：' + r);
+    renderLogs('system-log-body', SYSTEM_LOGS);
+    showToast('已记录跳过原因：'+r,'warn');
+  }else{
+    showToast('已取消跳过操作。','warn');
+  }
+}
+
+function createPaperOrdersFromSignal(){
+  const exists=PAPER_ORDERS.some(o=>o.signalId===SIGNAL.signalId);
+  if(exists) return;
+  PAPER_ORDERS.push(
+    {orderId:'ord_'+SIGNAL.executionDate.replaceAll('-','')+'_S',signalId:SIGNAL.signalId,date:SIGNAL.executionDate,side:'SELL',symbol:SIGNAL.current.symbol,qty:SIGNAL.current.qty,price:SIGNAL.current.price,amount:SIGNAL.current.amount,status:'FILLED'},
+    {orderId:'ord_'+SIGNAL.executionDate.replaceAll('-','')+'_B',signalId:SIGNAL.signalId,date:SIGNAL.executionDate,side:'BUY',symbol:SIGNAL.target.symbol,qty:SIGNAL.target.qty,price:SIGNAL.target.price,amount:SIGNAL.target.amount,status:'FILLED'}
+  );
+  renderPaperOrders();
+}
+
+function appendExecutionLog(item){
+  EXECUTION_LOG.unshift({time:new Date().toLocaleString('zh-CN',{hour12:false}),...item});
+  renderExecutionLog();
+}
+
+function appendLog(target,type,message){
+  const item={time:new Date().toLocaleString('zh-CN',{hour12:false}),type,message};
+  target.unshift(item);
+}
+
+
+// --- DOM 渲染函数集 ---
+function renderDashboardStrategySummary(){
+  const body=document.getElementById('dashboard-strategy-body');
+  if(!body)return;
+  body.innerHTML=STRATEGIES.map((s,i)=>`
+    <tr class="${i===0?'hl':''}">
+      <td>${s.name}</td>
+      <td class="pos">${pct(s.metrics.annualReturn)}</td>
+      <td>${s.metrics.sharpe.toFixed(2)}</td>
+      <td class="neg">${negPct(s.metrics.maxDrawdown)}</td>
+      <td>${(s.metrics.winRate*100).toFixed(1)}%</td>
+      <td>${s.metrics.turnover}x</td>
+    </tr>
+  `).join('');
+}
+
+function renderExperiments(){
+  const body=document.getElementById('experiment-table-body');
+  if(!body)return;
+  body.innerHTML=EXPERIMENTS.map((e,i)=>`
+    <tr class="${i===0?'hl':''}">
+      <td>${e.runId}</td>
+      <td>${e.strategy}</td>
+      <td class="pos">${pct(e.annualReturn)}</td>
+      <td>${e.sharpe.toFixed(2)}</td>
+      <td class="neg">${negPct(e.maxDrawdown)}</td>
+      <td><span class="badge ${e.badge}">${e.robustness}</span></td>
+      <td><span class="badge bg">${e.status}</span></td>
+      <td>
+        <button class="btn btn-s" style="padding:3px 8px;font-size:10px" onclick="navTo('backtest')">查看</button>
+        <button class="btn btn-s" style="padding:3px 8px;font-size:10px" onclick="copyExperiment('${e.runId}')">复制</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderUniverse(){
+  const body=document.getElementById('universe-table-body');
+  if(!body)return;
+  body.innerHTML=UNIVERSE.map(u=>`
+    <tr>
+      <td>${u.symbol}</td>
+      <td>${u.name}</td>
+      <td>${u.type}</td>
+      <td>${u.avgTurnover}</td>
+      <td>${u.fee}</td>
+      <td>${u.reason}</td>
+      <td><span class="badge ${u.badge}">${u.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderWalkForwardTable(){
+  const body=document.getElementById('wf-table-body');
+  if(!body)return;
+  body.innerHTML=WALKFORWARD.map(w=>`
+    <tr>
+      <td>${w.window}</td>
+      <td>${w.train}</td>
+      <td>${w.test}</td>
+      <td class="pos">+${w.returnPct.toFixed(1)}%</td>
+      <td>${w.sharpe.toFixed(2)}</td>
+      <td class="neg">-${w.maxDrawdown.toFixed(1)}%</td>
+      <td><span class="badge ${w.badge}">${w.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderPaperAccount(){
+  const posVal=PAPER_HOLDINGS.reduce((sum,h)=>sum+h.marketValue,0);
+  const total=PAPER_ACCOUNT.cash+posVal;
+  const ret=(total/PAPER_ACCOUNT.initialCash-1);
+
+  document.getElementById('paper-initial').textContent=money(PAPER_ACCOUNT.initialCash);
+  document.getElementById('paper-cash').textContent=money(PAPER_ACCOUNT.cash);
+  document.getElementById('paper-position-value').textContent=money(posVal);
+  document.getElementById('paper-total-asset').textContent=money(total);
+  document.getElementById('paper-return').textContent=pct(ret);
+  document.getElementById('paper-return').className='mv '+(ret>=0?'pos':'neg');
+}
+
+function renderPaperHoldings(){
+  const body=document.getElementById('paper-holding-body');
+  if(!body)return;
+  body.innerHTML=PAPER_HOLDINGS.map(h=>`
+    <tr>
+      <td>${h.symbol} ${h.name}</td>
+      <td>${h.qty}</td>
+      <td>${h.costPrice}</td>
+      <td>${h.lastPrice}</td>
+      <td>${money(h.marketValue)}</td>
+      <td class="${h.pnl>=0?'pos':'neg'}">${money(h.pnl)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderPaperOrders(){
+  const body=document.getElementById('paper-order-body');
+  if(!body)return;
+  body.innerHTML=PAPER_ORDERS.map(o=>`
+    <tr>
+      <td>${o.orderId}</td>
+      <td>${o.date}</td>
+      <td>${o.side}</td>
+      <td>${o.symbol}</td>
+      <td>${o.qty}</td>
+      <td>${o.price}</td>
+      <td>${money(o.amount)}</td>
+      <td><span class="badge bg">${o.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderExecutionLog(){
+  const body=document.getElementById('execution-log-body');
+  if(!body)return;
+  body.innerHTML=EXECUTION_LOG.map(l=>`
+    <tr>
+      <td>${l.time}</td>
+      <td>${l.signalId||'-'}</td>
+      <td>${l.suggestedAction||'-'}</td>
+      <td>${l.actualAction||'-'}</td>
+      <td><span class="badge ${l.badge||'bb'}">${l.status}</span></td>
+      <td>${l.note||''}</td>
+    </tr>
+  `).join('');
+}
+
+function renderRiskCenter(){
+  const body=document.getElementById('risk-rule-body');
+  if(!body)return;
+  body.innerHTML=RISK_RULES.map(r=>`
+    <tr>
+      <td>${r.id}</td><td>${r.type}</td><td>${r.name}</td><td>${r.level}</td><td>${r.actual}</td>
+      <td><span class="badge ${r.badge}">${r.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderLogs(bodyId,logs){
+  const body=document.getElementById(bodyId);
+  if(!body)return;
+  body.innerHTML=logs.map(l=>`<tr><td>${l.time}</td><td>${l.type}</td><td>${l.message}</td></tr>`).join('');
+}
+
+function renderPaper(){
+  renderPaperAccount();
+  renderPaperHoldings();
+  renderPaperOrders();
+  renderPaperChart();
+}
+
+
+// --- 策略对比原有的交互函数 ---
+function selectedStrategyIds(){return Array.from(document.querySelectorAll('.cc')).filter(c=>c.checked).map(c=>c.dataset.id)}
+function selectedStrategies(){const ids=selectedStrategyIds();return STRATEGIES.filter(s=>ids.includes(s.id))}
+function renderCompareTable(list){const body=document.getElementById('cmp-table-body');if(!body)return;body.innerHTML=list.map(s=>'<tr><td>'+s.name+'</td><td class="pos">'+pct(s.metrics.annualReturn)+'</td><td>'+s.metrics.sharpe.toFixed(2)+'</td><td class="neg">'+negPct(s.metrics.maxDrawdown)+'</td><td>'+s.metrics.calmar.toFixed(2)+'</td><td>'+s.metrics.turnover+'x</td><td><span class="badge '+s.badgeClass+'">'+s.robustness+'</span></td></tr>').join('')}
+function renderCompareConclusion(list){const el=document.getElementById('cmp-conclusion');if(!el)return;const br=[...list].sort((a,b)=>b.metrics.annualReturn-a.metrics.annualReturn)[0];const ld=[...list].sort((a,b)=>Math.abs(a.metrics.maxDrawdown)-Math.abs(b.metrics.maxDrawdown))[0];const lt=[...list].sort((a,b)=>a.metrics.turnover-b.metrics.turnover)[0];el.innerHTML=br.name+' 当前年化收益最高（'+pct(br.metrics.annualReturn)+'），但需结合回撤和换手率观察。<br>'+ld.name+' 当前最大回撤最低（'+negPct(ld.metrics.maxDrawdown)+'），稳定性相对更好。<br>'+lt.name+' 换手率最低（'+lt.metrics.turnover+'x/年），交易成本压力最小。'}
+function renderCompareCharts(list){mc('cmp-equity',{tooltip:{trigger:'axis',...TS},legend:{data:list.map(s=>s.name),bottom:0,textStyle:{color:DT,fontSize:10}},grid:{left:55,right:20,top:10,bottom:30},xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},series:list.map(s=>({name:s.name,type:'line',data:s.equity,smooth:true,lineStyle:{color:s.lineColor,width:2},symbol:'none'}))});mc('cmp-dd',{tooltip:{trigger:'axis',...TS},legend:{data:list.map(s=>s.name),bottom:0,textStyle:{color:DT,fontSize:10}},grid:{left:55,right:20,top:10,bottom:30},xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG,inverse:true},series:list.map(s=>({name:s.name,type:'line',data:s.drawdown,smooth:true,lineStyle:{color:s.lineColor,width:2},symbol:'none'}))});setTimeout(R,100)}
+function updateCompare(){const sel=selectedStrategies();if(sel.length===0){showToast('至少需要选择一个策略。','warn');const f=document.querySelector('.cc');if(f)f.checked=true;sel.push(STRATEGIES[0]);renderCompareTable(sel);renderCompareConclusion(sel);renderCompareCharts(sel);return}renderCompareTable(sel);renderCompareConclusion(sel);renderCompareCharts(sel);showToast('策略对比已更新。','ok')}
+
+
+// --- 图表管理核心 ---
 const CI={};function mc(id,opt){const el=document.getElementById(id);if(!el)return;if(CI[id])CI[id].dispose();const c=echarts.init(el,null,{renderer:'canvas'});c.setOption(opt);CI[id]=c;return c}
 function R(){Object.values(CI).forEach(c=>c.resize())}window.addEventListener('resize',R);
 const DG={color:'#1e2733',width:0.5},DT='#6c7a8d',TS={backgroundColor:'#131820',borderColor:'#2a3645',textStyle:{color:'#bfc7d5'}};
@@ -424,6 +997,71 @@ mc('d-timeline',{tooltip:{...TS},grid:{left:120,right:20,top:10,bottom:10},xAxis
 mc('bt-equity',{tooltip:{trigger:'axis',...TS},grid:{left:55,right:20,top:10,bottom:20},xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},series:[{type:'line',data:EM,smooth:true,lineStyle:{color:'#39bae6',width:2.5},symbol:'none'}]});
 mc('rb-cost',{tooltip:{...TS},grid:{left:50,right:20,top:10,bottom:20},xAxis:{type:'category',data:['0bp','2bp','5bp','8bp','10bp','15bp','20bp'],axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},series:[{type:'bar',data:[14.2,13.1,12.4,11.0,10.2,7.8,5.3],itemStyle:{color:function(p){return p.data>=10?'#39bae6':'#f26d78'},borderRadius:[3,3,0,0]}}]});
 mc('rb-heat',{tooltip:{...TS},grid:{left:60,right:30,top:10,bottom:40},xAxis:{type:'category',data:['k=1','k=2','k=3'],axisLabel:{color:DT,fontSize:9},position:'top'},yAxis:{type:'category',data:['1w','2w','4w','6w','8w'],axisLabel:{color:DT,fontSize:9}},visualMap:{min:0.2,max:0.9,calculable:false,orient:'horizontal',left:'center',bottom:0,textStyle:{color:DT,fontSize:9},inRange:{color:['#1e2733','#1a5c7a','#1a7fbd','#39bae6','#7fd962']}},series:[{type:'heatmap',data:[[0,0,0.55],[1,0,0.50],[2,0,0.42],[0,1,0.72],[1,1,0.60],[2,1,0.48],[0,2,0.82],[1,2,0.64],[2,2,0.51],[0,3,0.70],[1,3,0.58],[2,3,0.45],[0,4,0.55],[1,4,0.48],[2,4,0.38]],label:{show:true,color:'#bfc7d5',fontSize:10}}]});
+mc('oos-metrics',{tooltip:{trigger:'axis',...TS},legend:{data:['样本内','样本外'],bottom:0,textStyle:{color:DT,fontSize:10}},grid:{left:50,right:20,top:20,bottom:35},xAxis:{type:'category',data:['年化收益','夏普','最大回撤','Calmar'],axisLabel:{color:DT,fontSize:9}},yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},series:[{name:'样本内',type:'bar',data:[14.8,0.95,16.2,0.91],itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},{name:'样本外',type:'bar',data:[12.4,0.82,18.3,0.68],itemStyle:{color:'#ffb454',borderRadius:[3,3,0,0]}}]});
+
+function renderWalkForwardCharts(){
+  const labels=WALKFORWARD.map(w=>w.window);
+  mc('wf-return',{
+    tooltip:{trigger:'axis',...TS},
+    legend:{data:['测试收益','夏普'],bottom:0,textStyle:{color:DT,fontSize:10}},
+    grid:{left:50,right:35,top:20,bottom:35},
+    xAxis:{type:'category',data:labels,axisLabel:{color:DT,fontSize:9}},
+    yAxis:[
+      {type:'value',name:'收益%',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9},splitLine:DG},
+      {type:'value',name:'夏普',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9}}
+    ],
+    series:[
+      {name:'测试收益',type:'bar',data:WALKFORWARD.map(w=>w.returnPct),itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},
+      {name:'夏普',type:'line',yAxisIndex:1,data:WALKFORWARD.map(w=>w.sharpe),smooth:true,lineStyle:{color:'#7fd962',width:2},symbolSize:6}
+    ]
+  });
+
+  mc('wf-dd',{
+    tooltip:{trigger:'axis',...TS},
+    grid:{left:50,right:20,top:20,bottom:30},
+    xAxis:{type:'category',data:labels,axisLabel:{color:DT,fontSize:9}},
+    yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG,inverse:true},
+    series:[{
+      name:'最大回撤',type:'bar',data:WALKFORWARD.map(w=>w.maxDrawdown),
+      itemStyle:{color:function(p){return p.data>15?'#f26d78':'rgba(242,109,120,0.5)'},borderRadius:[3,3,0,0]},
+      markLine:{silent:true,symbol:'none',lineStyle:{color:'#ffb454',type:'dashed'},label:{formatter:'15% 预警',color:'#ffb454',fontSize:9},data:[{yAxis:15}]}
+    }]
+  });
+}
+
+function renderPaperChart(){
+  mc('paper-equity',{
+    tooltip:{trigger:'axis',...TS},
+    grid:{left:50,right:20,top:20,bottom:30},
+    xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9}},
+    yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},
+    series:[{name:'Paper NAV',type:'line',data:PAPER_NAV,smooth:true,lineStyle:{color:'#39bae6',width:2.5},symbol:'none'}]
+  });
+}
+
+
+// --- 统一初始化 (v0.6.3+ / 最终态) ---
+function initApp(){
+  renderDashboardStrategySummary();
+  renderExperiments();
+  renderUniverse();
+  renderWalkForwardTable();
+  renderWalkForwardCharts();
+  updateCompare();
+  
+  // Paper & Logs
+  renderPaper();
+  renderExecutionLog();
+  renderRiskCenter();
+  renderLogs('system-log-body', SYSTEM_LOGS);
+  renderLogs('signal-log-body', SIGNAL_LOGS);
+  renderLogs('data-log-body', DATA_LOGS);
+
+  setTimeout(R,150);
+}
+
+// 页面加载后执行初始化
+initApp();
 </script>
 </body>
 </html>
