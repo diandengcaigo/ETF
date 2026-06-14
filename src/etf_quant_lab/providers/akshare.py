@@ -5,9 +5,11 @@ from __future__ import annotations
 import time
 import re
 from datetime import date
-from typing import Optional
+from functools import wraps
+from typing import Optional, Callable
 
 import pandas as pd
+from loguru import logger
 
 from etf_quant_lab.providers.protocol import (
     MarketDataProvider,
@@ -47,6 +49,51 @@ _SYMBOL_TO_AKSHARE: dict[str, str] = {
 }
 
 
+def retry_with_backoff(
+    max_attempts: int = 3,
+    base_delay: float = 2.0,
+    backoff_factor: float = 2.0,
+):
+    """Decorator: retry a function with exponential backoff.
+
+    Logs each attempt and tracks consecutive failures.
+    """
+    def decorator(func: Callable):
+        @wraps(func)
+        def wrapper(self: "AkshareProvider", *args, **kwargs):
+            last_exception = None
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    result = func(self, *args, **kwargs)
+                    # Success — reset consecutive failures
+                    if hasattr(self, "_consecutive_failures"):
+                        if self._consecutive_failures > 0:
+                            logger.info(
+                                f"AKShare recovered after {self._consecutive_failures} failures"
+                            )
+                        self._consecutive_failures = 0
+                    return result
+                except Exception as e:
+                    last_exception = e
+                    if hasattr(self, "_consecutive_failures"):
+                        self._consecutive_failures += 1
+                    if attempt < max_attempts:
+                        delay = base_delay * (backoff_factor ** (attempt - 1))
+                        logger.warning(
+                            f"AKShare attempt {attempt}/{max_attempts} failed: {e}. "
+                            f"Retrying in {delay:.0f}s..."
+                        )
+                        time.sleep(delay)
+                    else:
+                        logger.error(
+                            f"AKShare failed after {max_attempts} attempts: {e}"
+                        )
+            raise last_exception  # type: ignore
+        return wrapper
+    return decorator
+
+
+
 class AkshareProvider(MarketDataProvider):
     """AKShare market data provider.
 
@@ -54,11 +101,20 @@ class AkshareProvider(MarketDataProvider):
     It wraps free web APIs (东方财富, 新浪财经, etc.) and requires
     no API key. Network-dependent — may fail under rate limiting.
 
+    Includes exponential backoff retry (max 3 attempts, 2s/4s/8s delays)
+    and consecutive failure tracking for STOP conditions.
+
     Symbol format: internally "SH.510300", converted to AKShare's "510300".
     """
 
     def __init__(self) -> None:
         self._ak = None
+        self._consecutive_failures: int = 0
+
+    @property
+    def consecutive_failures(self) -> int:
+        """Number of consecutive failed API calls. Used by STOP conditions."""
+        return self._consecutive_failures
 
     @property
     def name(self) -> str:
@@ -90,6 +146,7 @@ class AkshareProvider(MarketDataProvider):
 
     # ---- health check ----
 
+    @retry_with_backoff(max_attempts=3, base_delay=2.0)
     def health_check(self) -> HealthStatus:
         t0 = time.monotonic()
         try:
@@ -177,6 +234,7 @@ class AkshareProvider(MarketDataProvider):
 
     # ---- daily bars ----
 
+    @retry_with_backoff(max_attempts=3, base_delay=2.0)
     def fetch_daily_bars(
         self, symbol: str, start: date, end: date
     ) -> pd.DataFrame:

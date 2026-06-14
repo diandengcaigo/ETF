@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETF Quant Lab — v0.4 Web 看板原型</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e14; --surface: #131820; --surface2: #181f2a;
+  --border: #1e2733; --border-hover: #2a3645;
+  --primary: #39bae6; --primary-muted: rgba(57,186,230,0.12);
+  --success: #7fd962; --warning: #ffb454; --danger: #f26d78;
+  --text: #bfc7d5; --text-muted: #6c7a8d; --text-bright: #e6ecf3;
+  --sidebar: 220px; --topbar: 48px; --radius: 6px; --radius-sm: 4px;
+  --font: 'Inter','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  --mono: 'JetBrains Mono','Cascadia Code','Consolas',monospace;
+}
+[data-theme="light"] {
+  --bg: #f0f2f5; --surface: #fff; --surface2: #f5f6f8;
+  --border: #e2e6ea; --border-hover: #c8cdd4;
+  --primary: #1a7fbd; --primary-muted: rgba(26,127,189,0.08);
+  --success: #2d8a4e; --warning: #c47d1a; --danger: #c0392b;
+  --text: #3a4149; --text-muted: #7a8290; --text-bright: #1a1f26;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+#app{display:flex;height:100vh}
+#sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10}
+#sidebar .logo{padding:16px 20px 12px;border-bottom:1px solid var(--border)}
+#sidebar .logo h1{font-size:15px;font-weight:700;color:var(--text-bright);letter-spacing:-0.3px}
+#sidebar .logo span{font-size:10px;color:var(--text-muted);display:block;margin-top:2px}
+#sidebar nav{flex:1;padding:8px 0;overflow-y:auto}
+#sidebar nav .nav-section{padding:8px 20px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:600}
+#sidebar nav .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--text-muted);font-size:13px;transition:all 0.15s;border-left:2px solid transparent;margin:1px 0;font-weight:500}
+#sidebar nav .nav-item:hover{color:var(--text);background:var(--surface2)}
+#sidebar nav .nav-item.active{color:var(--primary);background:var(--primary-muted);border-left-color:var(--primary)}
+#sidebar nav .nav-item .icon{font-size:16px;width:20px;text-align:center}
+#sidebar .status-bar{padding:12px 20px;border-top:1px solid var(--border);font-size:11px;display:flex;align-items:center;gap:8px;color:var(--text-muted)}
+#sidebar .status-bar .dot{width:7px;height:7px;border-radius:50%;background:var(--success)}
+#sidebar .version{font-family:var(--mono);font-size:10px;color:var(--text-muted);padding:4px 20px 12px}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{height:var(--topbar);min-height:var(--topbar);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px}
+#topbar .breadcrumb{font-size:13px;color:var(--text-muted)}
+#topbar .breadcrumb strong{color:var(--text-bright)}
+#topbar .topbar-right{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:12px;color:var(--text-muted)}
+#topbar .topbar-right .gate-tag{padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
+.gate-ok{background:rgba(127,217,98,0.15);color:var(--success)}
+.gate-warn{background:rgba(255,180,84,0.15);color:var(--warning)}
+#theme-toggle{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 10px;cursor:pointer;font-size:14px;transition:all 0.15s}
+#content{flex:1;overflow-y:auto;padding:20px 24px}
+.page{display:none}
+.page.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+.card h3{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card h3 .card-badge{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:500}
+.metrics-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.metric-card .mlabel{font-size:11px;color:var(--text-muted);margin-bottom:3px;display:flex;align-items:center;gap:4px}
+.metric-card .mvalue{font-size:22px;font-weight:700;color:var(--text-bright);font-family:var(--mono)}
+.metric-card .mvalue.pos{color:var(--success)}.metric-card .mvalue.neg{color:var(--danger)}
+.metric-card .mdelta{font-size:10px;color:var(--text-muted);margin-top:2px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.chart{width:100%}
+.chart-h{height:320px}.chart-h2{height:260px}.chart-h3{height:200px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+table th{text-align:left;padding:7px 10px;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap}
+table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px}
+table tr:hover td{background:var(--surface2)}
+.pos{color:var(--success)}.neg{color:var(--danger)}
+.badge{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.badge-green{background:rgba(127,217,98,0.15);color:var(--success)}
+.badge-yellow{background:rgba(255,180,84,0.15);color:var(--warning)}
+.badge-red{background:rgba(242,109,120,0.15);color:var(--danger)}
+.badge-blue{background:var(--primary-muted);color:var(--primary)}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{padding:8px 16px;cursor:pointer;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;transition:all 0.15s;font-weight:500}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.text-muted{color:var(--text-muted);font-size:10px}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.stop-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-radius:var(--radius-sm);font-size:11px;margin-bottom:14px}
+.stop-bar.all-clear{background:rgba(127,217,98,0.08);border:1px solid rgba(127,217,98,0.2);color:var(--success)}
+.stop-bar.warning{background:rgba(255,180,84,0.08);border:1px solid rgba(255,180,84,0.2);color:var(--warning)}
+select{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:var(--radius-sm);font-family:var(--mono);font-size:12px}
+.month-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.month-cell{aspect-ratio:1;border-radius:2px;font-size:9px;display:flex;align-items:center;justify-content:center;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="sidebar">
+  <div class="logo"><h1>ETF Quant Lab</h1><span>A 股 ETF 周频轮动研究平台</span></div>
+  <nav>
+    <div class="nav-section">总览</div>
+    <div class="nav-item active" data-page="dashboard"><span class="icon">⌂</span>Dashboard</div>
+    <div class="nav-section" style="margin-top:8px">研究</div>
+    <div class="nav-item" data-page="backtest"><span class="icon">📈</span>回测结果</div>
+    <div class="nav-item" data-page="experiments"><span class="icon">⚗</span>实验管理</div>
+    <div class="nav-item" data-page="robustness"><span class="icon">⊕</span>稳健性分析</div>
+    <div class="nav-section" style="margin-top:8px">数据</div>
+    <div class="nav-item" data-page="datacenter"><span class="icon">⬡</span>数据中心</div>
+    <div class="nav-item" data-page="universe"><span class="icon">⊞</span>Universe</div>
+    <div class="nav-section" style="margin-top:8px">执行</div>
+    <div class="nav-item" data-page="paper" style="opacity:0.5"><span class="icon">⏻</span>Paper 模拟<span style="font-size:9px;margin-left:4px;color:var(--text-muted)">v0.5</span></div>
+  </nav>
+  <div class="status-bar"><div class="dot"></div> 系统正常 · Gate A PASS · Gate B PENDING</div>
+  <div class="version">v0.4-prototype · 2026-06-13</div>
+</div>
+
+<div id="main">
+  <div id="topbar">
+    <div class="breadcrumb">ETF Quant Lab / <strong id="page-title">Dashboard</strong></div>
+    <div class="topbar-right">
+      <span class="gate-tag gate-ok">Gate A FULLPASS</span>
+      <span class="gate-tag gate-warn">Gate B PENDING</span>
+      <button id="theme-toggle" title="切换主题">☀</button>
+      <span id="clock" style="font-family:var(--mono);font-size:12px">--</span>
+    </div>
+  </div>
+  <div id="content">
+
+    <!-- ======== DASHBOARD ======== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stop-bar all-clear">✅ 所有 STOP 条件正常 · 最新快照 2025-06-30 · 最近回测 momentum_top1 夏普 0.82</div>
+      <div class="metrics-row">
+        <div class="metric-card"><div class="mlabel">📊 最新快照</div><div class="mvalue" style="font-size:15px">2025-06-30</div><div class="mdelta">发布于 16:35 CST</div></div>
+        <div class="metric-card"><div class="mlabel">🔌 Provider</div><div class="mvalue pos" style="font-size:15px">AKShare ✅</div><div class="mdelta">Tushare 待配置</div></div>
+        <div class="metric-card"><div class="mlabel">🎯 Universe</div><div class="mvalue" style="font-size:15px">2 只 ETF</div><div class="mdelta">SH.510300 · SH.510050</div></div>
+        <div class="metric-card"><div class="mlabel">⚡ 最近实验</div><div class="mvalue" style="font-size:15px">momentum_top1</div><div class="mdelta">SUCCEEDED · 2025-06-30</div></div>
+        <div class="metric-card"><div class="mlabel">📈 年化收益</div><div class="mvalue pos">+12.4%</div><div class="mdelta">vs 等权 +6.8%</div></div>
+        <div class="metric-card"><div class="mlabel">🎯 夏普比率</div><div class="mvalue">0.82</div><div class="mdelta">vs 等权 0.51</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>策略权益曲线 <span class="card-badge badge-blue">2024-01 ~ 2025-06</span></h3><div class="chart chart-h" id="dash-equity"></div></div>
+        <div class="card"><h3>策略对比总览</h3>
+          <table>
+            <tr><th>策略</th><th>年化收益</th><th>年化波动</th><th>夏普</th><th>最大回撤</th><th>Calmar</th><th>胜率</th><th>换手/年</th></tr>
+            <tr style="background:var(--primary-muted)"><td>momentum_top1</td><td class="pos">+12.4%</td><td>15.1%</td><td>0.82</td><td class="neg">-18.3%</td><td>0.68</td><td>56.2%</td><td>8.2x</td></tr>
+            <tr><td>momentum_top2</td><td class="pos">+9.1%</td><td>14.2%</td><td>0.64</td><td class="neg">-16.7%</td><td>0.54</td><td>54.8%</td><td>6.5x</td></tr>
+            <tr><td>equal_weight</td><td class="pos">+6.8%</td><td>13.3%</td><td>0.51</td><td class="neg">-14.1%</td><td>0.48</td><td>52.1%</td><td>0.3x</td></tr>
+            <tr><td>buy_hold_510300</td><td class="pos">+5.2%</td><td>13.7%</td><td>0.38</td><td class="neg">-20.5%</td><td>0.25</td><td>50.0%</td><td>0.0x</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-top:14px">
+        <div class="card"><h3>Gate A 质量摘要</h3>
+          <table><tr><th>检查项</th><th>状态</th></tr>
+          <tr><td>Bitemporal</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>SnapshotBundle</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>PIT Total Return</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>数据完整性</td><td><span class="badge badge-green">PASS</span></td></tr></table></div>
+        <div class="card"><h3>STOP 条件</h3>
+          <table><tr><th>编号</th><th>状态</th></tr>
+          <tr><td>D-HALT-01</td><td><span class="badge badge-green">OK</span></td></tr>
+          <tr><td>D-HALT-05</td><td><span class="badge badge-green">OK</span></td></tr>
+          <tr><td>S-HALT-04</td><td><span class="badge badge-green">OK</span></td></tr>
+          <tr><td>E-HALT-02</td><td><span class="badge badge-blue">N/A</span></td></tr></table></div>
+        <div class="card"><h3>Pipeline 时间线</h3><div class="chart chart-h3" id="dash-timeline"></div></div>
+      </div>
+    </div>
+
+    <!-- ======== 回测结果 (聚宽+QC 风格) ======== -->
+    <div class="page" id="page-backtest">
+      <div class="flex-between" style="margin-bottom:12px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <select id="bt-strategy"><option>momentum_top1</option><option>equal_weight</option><option>buy_hold_510300</option></select>
+          <span class="text-muted">2024-01-02 ~ 2025-06-30 · 363 个交易日</span>
+        </div>
+        <span class="text-muted">Run ID: run_a3f2c1 · Snapshot: snap_20250630</span>
+      </div>
+
+      <!-- 策略概览指标 (聚宽风格: 8指标卡片) -->
+      <div class="metrics-row">
+        <div class="metric-card"><div class="mlabel">累计收益</div><div class="mvalue pos">+19.3%</div><div class="mdelta">基准 +10.8%</div></div>
+        <div class="metric-card"><div class="mlabel">年化收益</div><div class="mvalue pos">+12.4%</div><div class="mdelta">超额 +5.6%</div></div>
+        <div class="metric-card"><div class="mlabel">夏普比率</div><div class="mvalue">0.82</div><div class="mdelta">信息比率 1.15</div></div>
+        <div class="metric-card"><div class="mlabel">最大回撤</div><div class="mvalue neg">-18.3%</div><div class="mdelta">持续 47 天</div></div>
+        <div class="metric-card"><div class="mlabel">年化波动</div><div class="mvalue">15.1%</div><div class="mdelta">下行波动 11.2%</div></div>
+        <div class="metric-card"><div class="mlabel">Calmar</div><div class="mvalue">0.68</div><div class="mdelta">Sortino 1.12</div></div>
+        <div class="metric-card"><div class="mlabel">胜率</div><div class="mvalue">56.2%</div><div class="mdelta">盈亏比 1.42</div></div>
+        <div class="metric-card"><div class="mlabel">换手率</div><div class="mvalue">8.2x/年</div><div class="mdelta">年均 16 次调仓</div></div>
+      </div>
+
+      <!-- Tab: 概览 / 交易明细 / 风险分析 / 持仓 (QuantConnect 风格) -->
+      <div class="tabs" id="bt-tabs">
+        <div class="tab active" data-btab="overview">📊 概览</div>
+        <div class="tab" data-btab="trades">📋 交易明细</div>
+        <div class="tab" data-btab="risk">⚠ 风险分析</div>
+        <div class="tab" data-btab="holdings">📦 持仓</div>
+      </div>
+
+      <!-- 概览 Tab -->
+      <div class="bt-panel active" id="bt-overview">
+        <div class="grid-2">
+          <div class="card"><h3>权益曲线 & 回撤 <span class="text-muted">(聚宽风格: 大图 + 回撤叠加)</span></h3><div class="chart chart-h" id="bt-equity"></div></div>
+          <div class="card"><h3>月度收益热力图 <span class="text-muted">(聚宽风格)</span></h3><div id="bt-monthly" style="padding-top:8px"></div></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <div class="card"><h3>周度收益分布</h3><div class="chart chart-h2" id="bt-weekly-dist"></div></div>
+          <div class="card"><h3>年度收益概览</h3><table>
+            <tr><th>年份</th><th>收益</th><th>基准</th><th>超额</th><th>波动</th><th>夏普</th><th>最大回撤</th></tr>
+            <tr><td>2024</td><td class="pos">+15.2%</td><td class="pos">+9.8%</td><td class="pos">+5.4%</td><td>14.8%</td><td>1.03</td><td class="neg">-12.1%</td></tr>
+            <tr><td>2025 H1</td><td class="pos">+3.6%</td><td class="pos">+1.0%</td><td class="pos">+2.6%</td><td>15.6%</td><td>0.46</td><td class="neg">-18.3%</td></tr>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- 交易明细 Tab (聚宽风格: 每笔成交详情) -->
+      <div class="bt-panel" id="bt-trades" style="display:none">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:12px">
+            <h3 style="margin:0">交易记录 <span style="font-weight:400;font-size:11px;color:var(--text-muted)">共 32 笔成交 · 16 次调仓</span></h3>
+            <span class="text-muted">点击行查看详情</span>
+          </div>
+          <table>
+            <tr><th>#</th><th>日期</th><th>Symbol</th><th>方向</th><th>数量</th><th>价格</th><th>金额</th><th>费用</th><th>成交状态</th><th>舍入</th></tr>
+            <tr><td>32</td><td>2025-06-27</td><td>SH.510300</td><td class="pos">BUY</td><td>12,400</td><td>3.852</td><td>¥47,764.80</td><td>¥9.55</td><td><span class="badge badge-green">FILLED</span></td><td>FLOOR</td></tr>
+            <tr><td>31</td><td>2025-06-27</td><td>SH.510050</td><td class="neg">SELL</td><td>17,300</td><td>2.741</td><td>¥47,419.30</td><td>¥9.48</td><td><span class="badge badge-green">FILLED</span></td><td>—</td></tr>
+            <tr><td>30</td><td>2025-06-20</td><td>SH.510300</td><td class="pos">BUY</td><td>12,500</td><td>3.821</td><td>¥47,762.50</td><td>¥9.55</td><td><span class="badge badge-green">FILLED</span></td><td>FLOOR</td></tr>
+            <tr><td>29</td><td>2025-06-20</td><td>SH.510050</td><td class="neg">SELL</td><td>17,100</td><td>2.768</td><td>¥47,332.80</td><td>¥9.47</td><td><span class="badge badge-green">FILLED</span></td><td>—</td></tr>
+            <tr><td>28</td><td>2025-06-13</td><td>SH.510300</td><td class="pos">BUY</td><td>12,600</td><td>3.795</td><td>¥47,817.00</td><td>¥9.56</td><td><span class="badge badge-green">FILLED</span></td><td>FLOOR</td></tr>
+            <tr><td>27</td><td>2025-06-13</td><td>SH.510050</td><td class="neg">SELL</td><td>17,200</td><td>2.752</td><td>¥47,334.40</td><td>¥9.47</td><td><span class="badge badge-green">FILLED</span></td><td>—</td></tr>
+            <tr><td>26</td><td>2025-06-06</td><td>SH.510300</td><td class="pos">BUY</td><td>12,700</td><td>3.768</td><td>¥47,853.60</td><td>¥9.57</td><td><span class="badge badge-green">FILLED</span></td><td>FLOOR</td></tr>
+            <tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:12px">... 共 32 笔，显示最近 7 笔</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- 风险分析 Tab (QuantConnect 风格) -->
+      <div class="bt-panel" id="bt-risk" style="display:none">
+        <div class="grid-2">
+          <div class="card"><h3>滚动夏普比率 (12周)</h3><div class="chart chart-h2" id="bt-rolling-sharpe"></div></div>
+          <div class="card"><h3>滚动最大回撤 (12周)</h3><div class="chart chart-h2" id="bt-rolling-dd"></div></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <div class="card"><h3>风险指标详情</h3><table>
+            <tr><th>指标</th><th>全样本</th><th>2024</th><th>2025 H1</th></tr>
+            <tr><td>年化 Alpha</td><td class="pos">+5.6%</td><td class="pos">+5.4%</td><td class="pos">+2.6%</td></tr>
+            <tr><td>Beta</td><td>0.92</td><td>0.89</td><td>0.95</td></tr>
+            <tr><td>信息比率</td><td>1.15</td><td>1.22</td><td>0.78</td></tr>
+            <tr><td>Sortino</td><td>1.12</td><td>1.35</td><td>0.68</td></tr>
+            <tr><td>VaR 95%</td><td class="neg">-2.8%</td><td class="neg">-2.4%</td><td class="neg">-3.1%</td></tr>
+            <tr><td>CVaR 95%</td><td class="neg">-3.9%</td><td class="neg">-3.6%</td><td class="neg">-4.5%</td></tr>
+            <tr><td>最大连胜</td><td>5 周</td><td>5 周</td><td>3 周</td></tr>
+            <tr><td>最大连败</td><td>3 周</td><td>2 周</td><td>3 周</td></tr>
+          </table></div>
+          <div class="card"><h3>回撤明细</h3><table>
+            <tr><th>#</th><th>起始</th><th>结束</th><th>深度</th><th>持续</th><th>恢复</th></tr>
+            <tr><td>1</td><td>2025-03-15</td><td>2025-05-20</td><td class="neg">-18.3%</td><td>47天</td><td>未恢复</td></tr>
+            <tr><td>2</td><td>2024-09-10</td><td>2024-10-25</td><td class="neg">-12.1%</td><td>32天</td><td>14天</td></tr>
+            <tr><td>3</td><td>2024-05-05</td><td>2024-06-15</td><td class="neg">-8.7%</td><td>29天</td><td>11天</td></tr>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- 持仓 Tab -->
+      <div class="bt-panel" id="bt-holdings" style="display:none">
+        <div class="card"><h3>持仓变化时间线</h3><div class="chart chart-h" id="bt-holdings-timeline"></div></div>
+      </div>
+    </div>
+
+    <!-- ======== 实验管理 ======== -->
+    <div class="page" id="page-experiments">
+      <div class="flex-between" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">实验列表</h3><span class="text-muted">最近 30 天 · 5 个 Run</span></div>
+      <div class="card">
+        <table>
+          <tr><th>Run ID</th><th>策略</th><th>快照</th><th>区间</th><th>年化收益</th><th>夏普</th><th>回撤</th><th>Calmar</th><th>换手</th><th>状态</th></tr>
+          <tr style="background:var(--primary-muted)"><td>run_a3f2c1</td><td>momentum_top1</td><td>snap_0630</td><td>2024-01 ~ 2025-06</td><td class="pos">+12.4%</td><td>0.82</td><td class="neg">-18.3%</td><td>0.68</td><td>8.2x</td><td><span class="badge badge-green">DONE</span></td></tr>
+          <tr><td>run_b1e7d2</td><td>equal_weight</td><td>snap_0630</td><td>2024-01 ~ 2025-06</td><td class="pos">+6.8%</td><td>0.51</td><td class="neg">-14.1%</td><td>0.48</td><td>0.3x</td><td><span class="badge badge-green">DONE</span></td></tr>
+          <tr><td>run_c8d4e3</td><td>buy_hold_510300</td><td>snap_0630</td><td>2020-01 ~ 2025-06</td><td class="pos">+5.2%</td><td>0.38</td><td class="neg">-20.5%</td><td>0.25</td><td>0.0x</td><td><span class="badge badge-green">DONE</span></td></tr>
+          <tr><td>run_f9a1b4</td><td>momentum_top2</td><td>snap_0630</td><td>2024-01 ~ 2025-06</td><td class="pos">+9.1%</td><td>0.64</td><td class="neg">-16.7%</td><td>0.54</td><td>6.5x</td><td><span class="badge badge-blue">RUNNING</span></td></tr>
+          <tr><td>run_d2e5f6</td><td>dual_momentum</td><td>snap_0630</td><td>2024-01 ~ 2025-06</td><td class="pos">+8.3%</td><td>0.59</td><td class="neg">-12.2%</td><td>0.68</td><td>5.1x</td><td><span class="badge badge-green">DONE</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ======== 稳健性分析 ======== -->
+    <div class="page" id="page-robustness">
+      <div class="flex-between" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">稳健性分析: momentum_top1</h3><span class="text-muted">基准: lookback=4w, k=1, cost=5bp</span></div>
+      <div class="grid-2">
+        <div class="card"><h3>费用敏感性 <span class="text-muted">(年化收益 vs 交易成本)</span></h3><div class="chart chart-h2" id="rb-cost"></div></div>
+        <div class="card"><h3>Top-K 敏感性 <span class="text-muted">(收益 & 夏普)</span></h3><div class="chart chart-h2" id="rb-topk"></div></div>
+      </div>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="card"><h3>Lookback 窗口敏感性</h3><div class="chart chart-h2" id="rb-lookback"></div></div>
+        <div class="card"><h3>参数热力图 <span class="text-muted">(lookback × top_k → 夏普)</span></h3><div class="chart chart-h2" id="rb-heatmap"></div></div>
+      </div>
+    </div>
+
+    <!-- ======== 数据中心 ======== -->
+    <div class="page" id="page-datacenter">
+      <div class="metrics-row">
+        <div class="metric-card"><div class="mlabel">AKShare</div><div class="mvalue pos" style="font-size:15px">HEALTHY</div><div class="mdelta">延迟 0.8s</div></div>
+        <div class="metric-card"><div class="mlabel">Tushare</div><div class="mvalue" style="font-size:15px;color:var(--text-muted)">N/A</div><div class="mdelta">Token 未设置</div></div>
+        <div class="metric-card"><div class="mlabel">快照总数</div><div class="mvalue" style="font-size:15px">247</div><div class="mdelta">2020-01 ~ 2025-06</div></div>
+        <div class="metric-card"><div class="mlabel">最近抓取</div><div class="mvalue" style="font-size:15px">12.4s</div><div class="mdelta">2 symbols · 增量 0 行</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>数据覆盖区间</h3><div class="chart chart-h2" id="dc-coverage"></div></div>
+        <div class="card"><h3>快照列表</h3><table>
+          <tr><th>Snapshot ID</th><th>日期</th><th>Symbols</th><th>质量</th></tr>
+          <tr><td>snap_20250630_a3f2</td><td>2025-06-30</td><td>2</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>snap_20250627_b1e7</td><td>2025-06-27</td><td>2</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>snap_20250626_c8d4</td><td>2025-06-26</td><td>2</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td>snap_20250625_f9a1</td><td>2025-06-25</td><td>2</td><td><span class="badge badge-yellow">WARN</span></td></tr></table></div>
+      </div>
+    </div>
+
+    <!-- ======== Universe ======== -->
+    <div class="page" id="page-universe">
+      <div class="flex-between" style="margin-bottom:12px"><h3 style="font-size:14px;color:var(--text-bright);margin:0">Universe: equity_etf_core_v1</h3><span class="text-muted">as_of: 2025-06-30 · 2 只入选</span></div>
+      <div class="card">
+        <table>
+          <tr><th>Symbol</th><th>名称</th><th>类别</th><th>上市</th><th>基准</th><th>Lot</th><th>费率</th><th>入选原因</th></tr>
+          <tr><td>SH.510300</td><td>沪深300ETF</td><td>EQUITY</td><td>2012-05-28</td><td>CSI300</td><td>100</td><td>0.60%</td><td>首批核心</td></tr>
+          <tr><td>SH.510050</td><td>上证50ETF</td><td>EQUITY</td><td>2005-02-23</td><td>SSE50</td><td>100</td><td>0.60%</td><td>首批核心</td></tr>
+        </table>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>InstrumentSpec: SH.510300</h3>
+        <div class="grid-2" style="font-size:12px;font-family:var(--mono);line-height:2.1">
+          <div><span class="text-muted">exchange:</span> SSE<br><span class="text-muted">benchmark:</span> CSI300<br><span class="text-muted">lot_size:</span> 100<br><span class="text-muted">price_tick:</span> 0.001<br><span class="text-muted">creation_unit:</span> 900,000 份<br><span class="text-muted">nav_dev_threshold:</span> 50bp</div>
+          <div><span class="text-muted">avg_daily_volume:</span> ~5亿份<br><span class="text-muted">avg_turnover:</span> ~25亿元<br><span class="text-muted">bid_ask_spread:</span> 1bp<br><span class="text-muted">mgmt_fee:</span> 0.5%<br><span class="text-muted">cust_fee:</span> 0.1%<br><span class="text-muted">TER:</span> 0.60%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== Paper ======== -->
+    <div class="page" id="page-paper">
+      <div class="stop-bar warning">⏻ Paper Account 功能将在 v0.5 启用。当前为预留页面。</div>
+      <div class="metrics-row">
+        <div class="metric-card"><div class="mlabel">Paper NAV</div><div class="mvalue" style="font-size:15px;color:var(--text-muted)">—</div></div>
+        <div class="metric-card"><div class="mlabel">本周信号</div><div class="mvalue" style="font-size:15px;color:var(--text-muted)">—</div></div>
+        <div class="metric-card"><div class="mlabel">审批</div><div class="mvalue" style="font-size:15px;color:var(--text-muted)">N/A</div></div>
+        <div class="metric-card"><div class="mlabel">Kill Switch</div><div class="mvalue pos" style="font-size:15px">ARMED</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// Nav
+document.querySelectorAll('#sidebar .nav-item').forEach(item=>{item.addEventListener('click',()=>{const p=item.dataset.page;if(!p)return;document.querySelectorAll('#sidebar .nav-item').forEach(i=>i.classList.remove('active'));item.classList.add('active');document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));const t=document.getElementById('page-'+p);if(t)t.classList.add('active');document.getElementById('page-title').textContent=item.textContent.replace(/v0\.5/,'').trim();setTimeout(resizeAll,100)})});
+
+// Theme
+(function(){const b=document.getElementById('theme-toggle');const h=document.documentElement;const s=localStorage.getItem('etf-lab-theme')||'dark';h.setAttribute('data-theme',s);b.textContent=s==='light'?'☾':'☀';b.addEventListener('click',()=>{const n=h.getAttribute('data-theme')==='light'?'dark':'light';h.setAttribute('data-theme',n);localStorage.setItem('etf-lab-theme',n);b.textContent=n==='light'?'☾':'☀'})})();
+
+// Clock
+function tc(){document.getElementById('clock').textContent=new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}tc();setInterval(tc,1000);
+
+// Backtest tabs (QuantConnect style)
+document.querySelectorAll('#bt-tabs .tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('#bt-tabs .tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');document.querySelectorAll('.bt-panel').forEach(p=>p.style.display='none');const p=document.getElementById('bt-'+tab.dataset.btab);if(p)p.style.display='block';setTimeout(resizeAll,100)})});
+
+// Charts
+const CI={};function mc(id,opt){const el=document.getElementById(id);if(!el)return;if(CI[id])CI[id].dispose();const c=echarts.init(el,null,{renderer:'canvas'});c.setOption(opt);CI[id]=c;return c}
+function resizeAll(){Object.values(CI).forEach(c=>c.resize())}
+window.addEventListener('resize',resizeAll);
+
+const DG={color:'#1e2733',width:0.5};
+const DT='#6c7a8d';
+const TS={backgroundColor:'#131820',borderColor:'#2a3645',textStyle:{color:'#bfc7d5'}};
+
+// Dates for charts
+const D=['01-02','01-16','01-30','02-15','02-28','03-15','03-30','04-15','04-30','05-15','05-30','06-15','06-30'];
+const EQ_M=[1.00,1.04,1.02,1.10,1.14,1.10,1.18,1.13,1.22,1.28,1.24,1.32,1.32];
+const EQ_E=[1.00,1.03,1.01,1.06,1.08,1.07,1.10,1.08,1.14,1.16,1.14,1.19,1.19];
+const EQ_B=[1.00,1.02,1.00,1.05,1.07,1.05,1.09,1.06,1.11,1.12,1.10,1.14,1.14];
+const DD=[0,1,3,1,4,5,2,7,3,1,4,0,1].map(v=>-v);
+
+// Dashboard equity
+mc('dash-equity',{
+  tooltip:{trigger:'axis',...TS},
+  legend:{data:['momentum_top1','equal_weight','buy_hold'],bottom:0,textStyle:{color:DT,fontSize:10}},
+  grid:{left:50,right:20,top:10,bottom:30},
+  xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9,rotate:30}},
+  yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},
+  series:[
+    {name:'momentum_top1',type:'line',data:EQ_M,smooth:true,lineStyle:{color:'#39bae6',width:2.5},symbol:'none',areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(57,186,230,0.15)'},{offset:1,color:'rgba(57,186,230,0)'}])}},
+    {name:'equal_weight',type:'line',data:EQ_E,smooth:true,lineStyle:{color:'#6c7a8d',width:1.5},symbol:'none'},
+    {name:'buy_hold',type:'line',data:EQ_B,smooth:true,lineStyle:{color:'#4a5568',width:1,type:'dashed'},symbol:'none'},
+  ]
+});
+
+// Dashboard timeline
+mc('dash-timeline',{
+  tooltip:{...TS},grid:{left:130,right:20,top:10,bottom:10},
+  xAxis:{type:'time',axisLabel:{color:DT,fontSize:9},splitLine:DG},
+  yAxis:{type:'category',data:['抓取','Normalize','DQ','快照','因子','信号'],axisLabel:{color:DT,fontSize:10}},
+  series:[{type:'bar',data:[['2025-06-30 15:35','2025-06-30 15:45'],['2025-06-30 15:45','2025-06-30 15:48'],['2025-06-30 15:48','2025-06-30 15:50'],['2025-06-30 15:50','2025-06-30 15:50'],['2025-06-30 15:50','2025-06-30 15:52'],['2025-06-30 15:52','2025-06-30 15:53']].map((v,i)=>({value:v,itemStyle:{color:i===2||i===3?'#7fd962':i===5?'#ffb454':'#39bae6'}})),encode:{x:[1,2],y:0},barWidth:14}]
+});
+
+// === BACKTEST PAGE ===
+
+// Equity + Drawdown overlay (聚宽 style)
+mc('bt-equity',{
+  tooltip:{trigger:'axis',...TS},
+  legend:{data:['净值','回撤'],bottom:0,textStyle:{color:DT,fontSize:10}},
+  grid:{left:55,right:50,top:30,bottom:30},
+  xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9,rotate:30}},
+  yAxis:[
+    {type:'value',name:'净值',nameTextStyle:{color:DT,fontSize:10},axisLabel:{color:DT,fontSize:9},splitLine:DG},
+    {type:'value',name:'回撤 %',nameTextStyle:{color:DT,fontSize:10},axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},inverse:true},
+  ],
+  series:[
+    {name:'净值',type:'line',yAxisIndex:0,data:EQ_M,smooth:true,lineStyle:{color:'#39bae6',width:2.5},symbol:'none',areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(57,186,230,0.15)'},{offset:1,color:'rgba(57,186,230,0)'}])}},
+    {name:'回撤',type:'line',yAxisIndex:1,data:DD.map(v=>Math.abs(v)),smooth:true,lineStyle:{color:'#f26d78',width:1.5},symbol:'none',areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(242,109,120,0.12)'},{offset:1,color:'rgba(242,109,120,0)'}])}},
+  ]
+});
+
+// Monthly returns heatmap (聚宽 style)
+(function(){
+  const months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const data2024=[-2.1,3.8,1.2,-0.5,2.8,-1.3,4.2,-2.8,1.5,3.2,-0.8,4.5];
+  const data2025=[1.2,-1.8,3.5,-2.2,0.8,2.1,null,null,null,null,null,null];
+  function renderMonth(container,year,data){
+    let h='<div style="margin-bottom:6px;font-size:12px;color:var(--text);font-weight:600">'+year+'</div><div class="month-grid">';
+    data.forEach((v,i)=>{
+      let bg='#1e2733',c=DT;
+      if(v!==null){
+        const p=Math.min(Math.abs(v)/5,1);
+        if(v>=0){bg=`rgba(127,217,98,${0.15+p*0.6})`;c='var(--success)'}
+        else{bg=`rgba(242,109,120,${0.15+p*0.6})`;c='var(--danger)'}
+      }
+      h+=`<div class="month-cell" style="background:${bg};color:${c}" title="${months[i]}: ${v!==null?(v>0?'+':'')+v.toFixed(1)+'%':'N/A'}">${v!==null?(v>0?'+':'')+v.toFixed(1):'·'}</div>`;
+    });
+    h+='</div>';
+    return h;
+  }
+  document.getElementById('bt-monthly').innerHTML=renderMonth(null,2024,data2024)+'<div style="height:10px"></div>'+renderMonth(null,2025,data2025);
+})();
+
+// Weekly returns distribution
+mc('bt-weekly-dist',{
+  tooltip:{...TS},grid:{left:50,right:20,top:10,bottom:20},
+  xAxis:{type:'category',data:['<-3%','-3~-2','-2~-1','-1~0','0~1','1~2','2~3','>3%'],axisLabel:{color:DT,fontSize:9,rotate:20}},
+  yAxis:{type:'value',name:'周数',nameTextStyle:{color:DT,fontSize:10},axisLabel:{color:DT,fontSize:9},splitLine:DG},
+  series:[{type:'bar',data:[2,3,8,22,24,10,4,3],
+    itemStyle:{color:function(p){return p.dataIndex<3?'#f26d78':p.dataIndex>4?'#7fd962':'#6c7a8d'},borderRadius:[3,3,0,0]},
+    markLine:{silent:true,symbol:'none',lineStyle:{color:'#ffb454',type:'dashed',width:1},label:{formatter:'均值',color:'#ffb454',fontSize:9},data:[{xAxis:3.8}]}
+  }]
+});
+
+// Rolling Sharpe
+mc('bt-rolling-sharpe',{
+  tooltip:{trigger:'axis',...TS},grid:{left:50,right:20,top:10,bottom:20},
+  xAxis:{type:'category',data:['07','08','09','10','11','12','01','02','03','04','05','06'],axisLabel:{color:DT,fontSize:9}},
+  yAxis:{type:'value',axisLabel:{color:DT,fontSize:9},splitLine:DG},
+  series:[
+    {type:'line',data:[0.65,0.72,0.80,0.85,0.78,0.90,0.95,0.88,0.82,0.76,0.84,0.82],smooth:true,lineStyle:{color:'#39bae6',width:2},symbol:'none',
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(57,186,230,0.15)'},{offset:1,color:'rgba(57,186,230,0)'}])}},
+    {type:'line',data:[0,0,0,0,0,0,0,0,0,0,0,0],lineStyle:{color:'#f26d78',width:1,type:'dashed'},symbol:'none',
+      markLine:{silent:true,symbol:'none',lineStyle:{color:'#f26d78',type:'dashed',width:1},label:{formatter:'夏普=0',color:'#f26d78',fontSize:9},data:[{yAxis:0}]}}
+  ]
+});
+
+// Rolling drawdown
+mc('bt-rolling-dd',{
+  tooltip:{trigger:'axis',...TS},grid:{left:50,right:20,top:10,bottom:20},
+  xAxis:{type:'category',data:['07','08','09','10','11','12','01','02','03','04','05','06'],axisLabel:{color:DT,fontSize:9}},
+  yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG,inverse:true},
+  series:[
+    {type:'line',data:[5,4,3,8,6,4,7,12,15,18,16,18.3],smooth:true,lineStyle:{color:'#f26d78',width:2},symbol:'none',
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(242,109,120,0.12)'},{offset:1,color:'rgba(242,109,120,0)'}])}}
+  ]
+});
+
+// Holdings timeline
+mc('bt-holdings-timeline',{
+  tooltip:{trigger:'axis',...TS},
+  legend:{data:['SH.510300','SH.510050','现金'],bottom:0,textStyle:{color:DT,fontSize:10}},
+  grid:{left:50,right:20,top:10,bottom:30},
+  xAxis:{type:'category',data:D,axisLabel:{color:DT,fontSize:9,rotate:30}},
+  yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG},
+  series:[
+    {name:'SH.510300',type:'bar',stack:'total',data:[50,0,100,100,0,100,100,0,100,100,0,100,100],itemStyle:{color:'#39bae6'}},
+    {name:'SH.510050',type:'bar',stack:'total',data:[50,100,0,0,100,0,0,100,0,0,100,0,0],itemStyle:{color:'#ffb454'}},
+    {name:'现金',type:'bar',stack:'total',data:[0,0,0,0,0,0,0,0,0,0,0,0,0],itemStyle:{color:'rgba(108,122,141,0.3)'}},
+  ]
+});
+
+// === ROBUSTNESS ===
+
+mc('rb-cost',{
+  tooltip:{...TS},grid:{left:50,right:20,top:10,bottom:20},
+  xAxis:{type:'category',data:['0bp','2bp','5bp','8bp','10bp','15bp','20bp'],axisLabel:{color:DT,fontSize:9}},
+  yAxis:{type:'value',name:'年化%',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9},splitLine:DG},
+  series:[
+    {type:'bar',data:[14.2,13.1,12.4,11.0,10.2,7.8,5.3],itemStyle:{color:function(p){return p.data>=10?'#39bae6':'#f26d78'},borderRadius:[3,3,0,0]}},
+    {type:'line',data:[10,10,10,10,10,10,10],lineStyle:{color:'#ffb454',type:'dashed',width:1},symbol:'none',
+      markLine:{silent:true,symbol:'none',lineStyle:{color:'#ffb454',type:'dashed'},label:{formatter:'10% 阈值',color:'#ffb454',fontSize:9},data:[{yAxis:10}]}}
+  ]
+});
+
+mc('rb-topk',{
+  tooltip:{...TS},legend:{data:['年化收益','夏普'],bottom:0,textStyle:{color:DT,fontSize:10}},
+  grid:{left:50,right:50,top:10,bottom:30},
+  xAxis:{type:'category',data:['k=1','k=2','k=3'],axisLabel:{color:DT,fontSize:10}},
+  yAxis:[{type:'value',name:'年化%',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9},splitLine:DG},{type:'value',name:'夏普',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9}}],
+  series:[
+    {name:'年化收益',type:'bar',data:[12.4,9.1,7.2],itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},
+    {name:'夏普',type:'line',yAxisIndex:1,data:[0.82,0.64,0.51],lineStyle:{color:'#7fd962',width:2},symbol:'circle',symbolSize:8},
+  ]
+});
+
+mc('rb-lookback',{
+  tooltip:{...TS},grid:{left:50,right:20,top:10,bottom:20},
+  xAxis:{type:'category',data:['1w','2w','3w','4w','6w','8w','12w'],axisLabel:{color:DT,fontSize:10}},
+  yAxis:{type:'value',axisLabel:{color:DT,fontSize:9,formatter:'{value}%'},splitLine:DG},
+  series:[{type:'bar',data:[8.5,10.2,11.8,12.4,11.1,9.3,7.6],
+    itemStyle:{color:function(p){return p.dataIndex===3?'#39bae6':'rgba(57,186,230,0.3)'},borderRadius:[3,3,0,0]},
+    markLine:{silent:true,symbol:'none',lineStyle:{color:'#ffb454',type:'dashed'},label:{formatter:'基准',color:'#ffb454',fontSize:9},data:[{xAxis:3}]}
+  }]
+});
+
+// Heatmap: lookback × top_k → Sharpe
+mc('rb-heatmap',{
+  tooltip:{...TS,formatter:function(p){return 'lookback='+['1w','2w','3w','4w','6w','8w'][p.value[0]]+'<br/>k='+(p.value[1]+1)+'<br/>夏普: '+p.value[2].toFixed(2)}},
+  grid:{left:60,right:30,top:10,bottom:30},
+  xAxis:{type:'category',data:['k=1','k=2','k=3'],axisLabel:{color:DT,fontSize:9},position:'top'},
+  yAxis:{type:'category',data:['1w','2w','3w','4w','6w','8w'],axisLabel:{color:DT,fontSize:9}},
+  visualMap:{min:0.2,max:0.9,calculable:false,orient:'horizontal',left:'center',bottom:0,textStyle:{color:DT,fontSize:9},inRange:{color:['#1e2733','#2a3645','#1a5c7a','#1a7fbd','#39bae6','#7fd962']}},
+  series:[{type:'heatmap',data:[
+    [0,0,0.55],[1,0,0.50],[2,0,0.42],
+    [0,1,0.65],[1,1,0.58],[2,1,0.48],
+    [0,2,0.75],[1,2,0.68],[2,2,0.52],
+    [0,3,0.82],[1,3,0.64],[2,3,0.51],
+    [0,4,0.70],[1,4,0.60],[2,4,0.45],
+    [0,5,0.58],[1,5,0.52],[2,5,0.40],
+  ],label:{show:true,color:'#bfc7d5',fontSize:10,fontFamily:'JetBrains Mono'}}]
+});
+
+// === DATA CENTER ===
+mc('dc-coverage',{
+  tooltip:{...TS},legend:{data:['SH.510300','SH.510050'],bottom:0,textStyle:{color:DT,fontSize:10}},
+  grid:{left:50,right:20,top:10,bottom:30},
+  xAxis:{type:'category',data:['2020','2021','2022','2023','2024','2025'],axisLabel:{color:DT,fontSize:9}},
+  yAxis:{type:'value',name:'交易日',nameTextStyle:{color:DT,fontSize:9},axisLabel:{color:DT,fontSize:9}},
+  series:[
+    {name:'SH.510300',type:'bar',data:[243,243,242,242,243,118],itemStyle:{color:'#39bae6',borderRadius:[3,3,0,0]}},
+    {name:'SH.510050',type:'bar',data:[243,243,242,242,243,118],itemStyle:{color:'rgba(57,186,230,0.4)',borderRadius:[3,3,0,0]}},
+  ]
+});
+</script>
+</body>
+</html>
